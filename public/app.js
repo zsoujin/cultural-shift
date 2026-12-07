@@ -16,7 +16,8 @@
   const SHIFT_EVERY_S = 10, SHIFT_EVERY_CARDS = 12, SHIFT_DUR = 0.8, SHIFT_SLOW = 0.3;
   const CARD_TIME = { 1: 3.0, 2: 2.5, 4: 2.0, 8: 1.5 };
   const BEST_KEY = 'taboo.best', LEGACY_BEST_KEY = 'culturalShift.best', PLAYER_ID_KEY = 'cs_player_id', AVATAR_KEY = 'taboo_avatar_id';
-  const NICK_KEY = I18N.KEYS.nick, LEGACY_NICK_KEYS = ['cs_nickname', 'culturalShift.nick'], MUTED_KEY = I18N.KEYS.muted;
+  const NICK_KEY = I18N.KEYS.nick, LEGACY_NICK_KEYS = ['cs_nickname', 'culturalShift.nick'];
+  const SOUND_KEY = I18N.KEYS.sound, LEGACY_MUTED_KEY = I18N.KEYS.muted;
 
   // Seeded RNG (Mulberry32) and the smart deck live in deck.js (shared, deterministic).
   const Deck = window.Deck;
@@ -31,7 +32,8 @@
     'langBtns', 'menuBlurb', 'controlsHint', 'lblScore', 'lblBest', 'hintL', 'hintR', 'recapTitle',
     'btnGlobalLb', 'lbModal', 'globalList', 'btnLbClose', 'watermark', 'btnMenuAvatar', 'avatarGrid',
     'profBtnAv', 'profBtnLbl', 'tutTop', 'tutBot', 'hint', 'btnRerollMenu', 'btnRerollProf',
-    'topControls', 'btnLang', 'langMenu'].forEach(id => el[id] = $(id));
+    'topControls', 'btnLang', 'langMenu', 'topLeftControls', 'btnHelp', 'btnSoundQuick',
+    'helpModal', 'btnHelpClose', 'btnCopyLink'].forEach(id => el[id] = $(id));
   const screens = { menu: $('s-menu'), lobby: $('s-lobby'), results: $('s-results') };
   function showScreen(name) {
     el.overlay.classList.toggle('hidden', !name);
@@ -39,7 +41,8 @@
     Object.keys(screens).forEach(k => screens[k].classList.toggle('hidden', k !== name));
     const showTop = name === 'menu' || name === 'results';
     if (el.topControls) el.topControls.classList.toggle('hidden', !showTop);
-    if (!showTop) setLangMenu(false);
+    if (el.topLeftControls) el.topLeftControls.classList.toggle('hidden', !showTop);
+    if (!showTop) { setLangMenu(false); showHelp(false); }
   }
 
   let best = 0;
@@ -141,10 +144,17 @@
   };
 
   let muted = false;
-  try { muted = localStorage.getItem(MUTED_KEY) === '1'; } catch (e) {}
+  try {
+    const savedSound = localStorage.getItem(SOUND_KEY);
+    if (savedSound !== null) muted = savedSound === 'off';
+    else muted = localStorage.getItem(LEGACY_MUTED_KEY) === '1';
+  } catch (e) {}
   function setMuted(val) {
     muted = !!val;
-    try { localStorage.setItem(MUTED_KEY, muted ? '1' : '0'); } catch (e) {}
+    try {
+      localStorage.setItem(SOUND_KEY, muted ? 'off' : 'on');
+      localStorage.setItem(LEGACY_MUTED_KEY, muted ? '1' : '0');
+    } catch (e) {}
     updateProfileControls();
   }
 
@@ -250,7 +260,7 @@
   let cur = null;
   let drag = { active: false, id: null, sx: 0, x: 0, moved: false };
   const flyers = [];
-  let toastTimer = 0, last = performance.now(), finalizeTimer = 0, profileOpen = false, lbOpen = false, langMenuOpen = false;
+  let toastTimer = 0, last = performance.now(), finalizeTimer = 0, profileOpen = false, lbOpen = false, langMenuOpen = false, helpOpen = false;
 
   const multOf = st => st >= 15 ? 8 : st >= 10 ? 4 : st >= 5 ? 2 : 1;
 
@@ -648,6 +658,7 @@
     el.roomcode.style.fontSize = m.isPublic ? 'clamp(28px, 8vw, 56px)' : '';
     el.btnCopy.classList.toggle('hidden', m.isPublic);
     el.btnCopy.textContent = t('copyCode');
+    if (el.btnCopyLink) { el.btnCopyLink.classList.toggle('hidden', m.isPublic); el.btnCopyLink.textContent = t('copyInvite'); }
     el.lobbyKind.textContent = m.isPublic ? t('publicMatchmaking') : t('privateRoom');
     el.plist.innerHTML = '';
     m.players.forEach(p => {
@@ -812,6 +823,15 @@
       el.btnMute.textContent = muted ? t('soundOff') : t('soundOn');
       el.btnMute.classList.toggle('muted', muted);
     }
+    if (el.btnSoundQuick) {
+      el.btnSoundQuick.textContent = muted ? '🔇' : '🔊';
+      el.btnSoundQuick.classList.toggle('muted', muted);
+    }
+  }
+
+  function showHelp(open) {
+    helpOpen = !!open;
+    if (el.helpModal) el.helpModal.classList.toggle('hidden', !helpOpen);
   }
 
   function showProfile(open) {
@@ -863,6 +883,7 @@
   const typing = e => e.target && e.target.tagName === 'INPUT';
   window.addEventListener('keydown', e => {
     if (e.key === 'Escape' && langMenuOpen) { e.preventDefault(); setLangMenu(false); return; }
+    if (e.key === 'Escape' && helpOpen) { e.preventDefault(); showHelp(false); return; }
     if (e.key === 'Escape' && profileOpen) { e.preventDefault(); showProfile(false); return; }
     if (e.key === 'Escape' && lbOpen) { e.preventDefault(); showGlobalLb(false); return; }
     if (typing(e)) {
@@ -870,7 +891,7 @@
       if (e.key === 'Enter' && e.target === el.profNick) showProfile(false);
       return;
     }
-    if (profileOpen || lbOpen) return;
+    if (profileOpen || lbOpen || helpOpen) return;
     if (e.repeat) return;
     const k = e.key;
     if (k === ' ' || k === 'Spacebar') {
@@ -955,6 +976,10 @@
       setLangMenu(false);
     }
   });
+  if (el.btnHelp) el.btnHelp.addEventListener('click', () => { setLangMenu(false); showHelp(true); });
+  if (el.btnHelpClose) el.btnHelpClose.addEventListener('click', () => showHelp(false));
+  if (el.helpModal) el.helpModal.addEventListener('click', e => { if (e.target === el.helpModal) showHelp(false); });
+  if (el.btnSoundQuick) el.btnSoundQuick.addEventListener('click', () => { setMuted(!muted); if (!muted) sfx.beep(true); });
   if (el.btnProfile) el.btnProfile.addEventListener('click', () => { setLangMenu(false); showProfile(true); });
   if (el.btnMenuAvatar) el.btnMenuAvatar.addEventListener('click', () => showProfile(true));
   if (el.avatarGrid) {
@@ -993,6 +1018,14 @@
     const done = () => { el.btnCopy.textContent = t('copied'); setTimeout(() => el.btnCopy.textContent = t('copyCode'), 1200); };
     if (navigator.clipboard) navigator.clipboard.writeText(code).then(done, done); else done();
   });
+  if (el.btnCopyLink) {
+    el.btnCopyLink.addEventListener('click', () => {
+      const code = Net.room && Net.room.roomCode; if (!code) return;
+      const inviteUrl = location.origin + '/?room=' + encodeURIComponent(code);
+      const done = () => { el.btnCopyLink.textContent = t('copied'); setTimeout(() => el.btnCopyLink.textContent = t('copyInvite'), 1200); };
+      if (navigator.clipboard) navigator.clipboard.writeText(inviteUrl).then(done, done); else done();
+    });
+  }
   el.retry.addEventListener('click', () => {
     audio();
     if (!S.multi) { startRun({ multi: false }); return; }
@@ -1009,6 +1042,14 @@
   renderAvatarUI();
   applyI18n();
   toMenu('');
+  // Direct invite URL auto-join: /?room=XXXX
+  const inviteCode = (new URLSearchParams(location.search).get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (inviteCode.length === 4) {
+    if (typeof history !== 'undefined' && history.replaceState) {
+      try { history.replaceState({}, '', '/'); } catch (e) {}
+    }
+    joinRoomByCode(inviteCode, getNick());
+  }
   requestAnimationFrame(frame);
-  window.__cs = { S, startRun, sort, Deck, I18N, AVATARS, NICKNAMES, setLang, setMuted, setAvatar, rerollNick, showProfile, showGlobalLb, onNickInput, commitNick, playerId }; // debug hook
+  window.__cs = { S, startRun, sort, Deck, I18N, AVATARS, NICKNAMES, setLang, setMuted, setAvatar, rerollNick, showProfile, showHelp, showGlobalLb, onNickInput, commitNick, playerId }; // debug hook
 })();

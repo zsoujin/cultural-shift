@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   const LANGS = ['en', 'ru', 'kk'];
-  const KEYS = { lang: 'cs_lang', nick: 'taboo_nickname', muted: 'cs_muted' };
+  const KEYS = { lang: 'cs_lang', nick: 'taboo_nickname', sound: 'taboo_sound', muted: 'cs_muted' };
 
   const DICT = {
     en: {
@@ -18,7 +18,7 @@
       tutStep1: '1. CHECK ACTIVE CULTURE ↑', tutStep2: '2. TAP / SWIPE: TABOO OR NORM',
       language: 'LANGUAGE', audio: 'AUDIO', soundOn: 'SOUND: ON', soundOff: 'SOUND: MUTED', close: 'DONE',
       privateRoom: 'PRIVATE ROOM · SHARE THE CODE', publicMatchmaking: 'PUBLIC MATCHMAKING',
-      publicLobby: 'PUBLIC LOBBY', roomPrefix: 'ROOM:', copyCode: 'COPY CODE', copied: 'COPIED!',
+      publicLobby: 'PUBLIC LOBBY', roomPrefix: 'ROOM:', copyCode: 'COPY CODE', copyInvite: 'COPY INVITE LINK', copied: 'COPIED!',
       hostTag: '[HOST]', youTag: '(you)', startMatch: 'START MATCH', waitingHost: 'WAITING FOR HOST',
       leave: 'LEAVE', menu: 'MENU',
       matchStartsIn: 'MATCH STARTS IN {s}s', waitingPlayers: 'WAITING FOR PLAYERS... ({n}/2 MIN)',
@@ -33,7 +33,14 @@
       enterCode: 'ENTER A 4-CHARACTER CODE', offline: 'OFFLINE', error: 'ERROR',
       err_room_not_found: 'ROOM NOT FOUND', err_match_in_progress: 'MATCH ALREADY IN PROGRESS',
       err_room_full: 'ROOM IS FULL', err_only_host: 'ONLY THE HOST CAN START', err_not_in_room: 'NOT IN A ROOM',
-      globalTop: 'GLOBAL TOP 15', loading: 'LOADING...', noScoresYet: 'NO SCORES YET'
+      globalTop: 'GLOBAL TOP 15', loading: 'LOADING...', noScoresYet: 'NO SCORES YET',
+      helpTitle: 'HOW TO PLAY', gotIt: 'GOT IT',
+      help1Title: '1. CHECK THE CULTURE', help1Tag: '🇯🇵 JAPAN // DINING',
+      help1Desc: 'Rules depend on the active country banner at the top, not your local habits.',
+      help2Title: '2. SORT FAST', help2Tag: '← TABOO  |  NORM →',
+      help2Desc: 'Tap the bottom buttons, swipe the card, or press A/D (←/→). Build streaks (x2, x4, x8) for higher multipliers.',
+      help3Title: '3. ADAPT TO CONTEXT SHIFTS', help3Tag: '⚡ MID-RUN FLIP',
+      help3Desc: 'When the banner flashes and changes country mid-run, the exact same action can flip from NORM to TABOO instantly. Wrong swipes deduct points and time.'
     },
     ru: {
       score: 'СЧЕТ', best: 'РЕКОРД', personalBest: 'ЛИЧНЫЙ РЕКОРД',
@@ -47,7 +54,7 @@
       tutStep1: '1. СМОТРИТЕ ТЕКУЩУЮ КУЛЬТУРУ ↑', tutStep2: '2. НАЖМИТЕ / СВАЙПНИТЕ: ТАБУ ИЛИ НОРМА',
       language: 'ЯЗЫК', audio: 'ЗВУК', soundOn: 'ЗВУК: ВКЛ', soundOff: 'ЗВУК: ВЫКЛ', close: 'ГОТОВО',
       privateRoom: 'ПРИВАТНАЯ КОМНАТА · ПОДЕЛИТЕСЬ КОДОМ', publicMatchmaking: 'ПУБЛИЧНЫЙ ПОДБОР',
-      publicLobby: 'ПУБЛИЧНОЕ ЛОББИ', roomPrefix: 'КОМНАТА:', copyCode: 'КОПИРОВАТЬ КОД', copied: 'СКОПИРОВАНО!',
+      publicLobby: 'ПУБЛИЧНОЕ ЛОББИ', roomPrefix: 'КОМНАТА:', copyCode: 'КОПИРОВАТЬ КОД', copyInvite: 'ССЫЛКА-ПРИГЛАШЕНИЕ', copied: 'СКОПИРОВАНО!',
       hostTag: '[ХОСТ]', youTag: '(вы)', startMatch: 'НАЧАТЬ МАТЧ', waitingHost: 'ОЖИДАНИЕ ХОСТА',
       leave: 'ВЫЙТИ', menu: 'МЕНЮ',
       matchStartsIn: 'МАТЧ ЧЕРЕЗ {s}с', waitingPlayers: 'ОЖИДАНИЕ ИГРОКОВ... ({n}/2 МИН)',
@@ -62,7 +69,14 @@
       enterCode: 'ВВЕДИТЕ 4-ЗНАЧНЫЙ КОД', offline: 'ОФЛАЙН', error: 'ОШИБКА',
       err_room_not_found: 'КОМНАТА НЕ НАЙДЕНА', err_match_in_progress: 'МАТЧ УЖЕ ИДЕТ',
       err_room_full: 'КОМНАТА ЗАПОЛНЕНА', err_only_host: 'НАЧАТЬ МОЖЕТ ТОЛЬКО ХОСТ', err_not_in_room: 'ВЫ НЕ В КОМНАТЕ',
-      globalTop: 'МИРОВОЙ ТОП-15', loading: 'ЗАГРУЗКА...', noScoresYet: 'ПОКА НЕТ РЕЗУЛЬТАТОВ'
+      globalTop: 'МИРОВОЙ ТОП-15', loading: 'ЗАГРУЗКА...', noScoresYet: 'ПОКА НЕТ РЕЗУЛЬТАТОВ',
+      helpTitle: 'КАК ИГРАТЬ', gotIt: 'ПОНЯТНО',
+      help1Title: '1. СМОТРИТЕ НА КУЛЬТУРУ', help1Tag: '🇯🇵 ЯПОНИЯ // ЗАСТОЛЬЕ',
+      help1Desc: 'Правила зависят от активной страны на баннере сверху, а не от ваших привычек.',
+      help2Title: '2. СОРТИРУЙТЕ БЫСТРО', help2Tag: '← ТАБУ  |  НОРМА →',
+      help2Desc: 'Жмите кнопки внизу, свайпайте карточку или жмите A/D (←/→). Серии дают множители x2, x4, x8.',
+      help3Title: '3. СЛЕДИТЕ ЗА СМЕНОЙ КОНТЕКСТА', help3Tag: '⚡ СМЕНА НА ХОДУ',
+      help3Desc: 'Когда баннер мигает и меняет страну, то же самое действие может стать из НОРМЫ — ТАБУ. Ошибки снимают очки и время.'
     },
     kk: {
       score: 'ҰПАЙ', best: 'РЕКОРД', personalBest: 'ЖЕКЕ РЕКОРД',
@@ -76,7 +90,7 @@
       tutStep1: '1. БЕЛСЕНДІ МӘДЕНИЕТТІ ҚАРАҢЫЗ ↑', tutStep2: '2. БАСЫҢЫЗ / СЫРҒЫТЫҢЫЗ: ТЫЙЫМ НЕ НОРМА',
       language: 'ТІЛ', audio: 'ДЫБЫС', soundOn: 'ДЫБЫС: ҚОСУЛЫ', soundOff: 'ДЫБЫС: ӨШІРУЛІ', close: 'ДАЙЫН',
       privateRoom: 'ЖЕКЕ БӨЛМЕ · КОДПЕН БӨЛІСІҢІЗ', publicMatchmaking: 'АШЫҚ ІРІКТЕУ',
-      publicLobby: 'АШЫҚ ЛОББИ', roomPrefix: 'БӨЛМЕ:', copyCode: 'КОДТЫ КӨШІРУ', copied: 'КӨШІРІЛДІ!',
+      publicLobby: 'АШЫҚ ЛОББИ', roomPrefix: 'БӨЛМЕ:', copyCode: 'КОДТЫ КӨШІРУ', copyInvite: 'ШАҚЫРУ СІЛТЕМЕСІ', copied: 'КӨШІРІЛДІ!',
       hostTag: '[ИЕСІ]', youTag: '(сіз)', startMatch: 'ОЙЫНДЫ БАСТАУ', waitingHost: 'ИЕСІН КҮТУ',
       leave: 'ШЫҒУ', menu: 'МӘЗІР',
       matchStartsIn: 'ОЙЫН {s}с КЕЙІН БАСТАЛАДЫ', waitingPlayers: 'ОЙЫНШЫЛАРДЫ КҮТУ... ({n}/2 МИН)',
@@ -91,7 +105,14 @@
       enterCode: '4 ТАҢБАЛЫ КОД ЕНГІЗІҢІЗ', offline: 'ОФЛАЙН', error: 'ҚАТЕ',
       err_room_not_found: 'БӨЛМЕ ТАБЫЛМАДЫ', err_match_in_progress: 'ОЙЫН БАСТАЛЫП КЕТТІ',
       err_room_full: 'БӨЛМЕ ТОЛЫ', err_only_host: 'ТЕК БӨЛМЕ ИЕСІ БАСТАЙ АЛАДЫ', err_not_in_room: 'СІЗ БӨЛМЕДЕ ЕМЕССІЗ',
-      globalTop: 'ӘЛЕМДІК ТОП-15', loading: 'ЖҮКТЕЛУДЕ...', noScoresYet: 'НӘТИЖЕЛЕР ӘЛІ ЖОҚ'
+      globalTop: 'ӘЛЕМДІК ТОП-15', loading: 'ЖҮКТЕЛУДЕ...', noScoresYet: 'НӘТИЖЕЛЕР ӘЛІ ЖОҚ',
+      helpTitle: 'ОЙЫН ЕРЕЖЕСІ', gotIt: 'ТҮСІНІКТІ',
+      help1Title: '1. МӘДЕНИЕТТІ ҚАРАҢЫЗ', help1Tag: '🇯🇵 ЖАПОНИЯ // ДАСТАРҚАН',
+      help1Desc: 'Ережелер өзіңіздің әдетіңізге емес, жоғарыдағы белсенді ел баннеріне байланысты.',
+      help2Title: '2. ЖЫЛДАМ СҰРЫПТАҢЫЗ', help2Tag: '← ТЫЙЫМ  |  НОРМА →',
+      help2Desc: 'Төмендегі батырманы басыңыз, карточканы сырғытыңыз не A/D (←/→) қолданыңыз. Қатарынан дұрыс жауап x2, x4, x8 еселейді.',
+      help3Title: '3. АУЫСУҒА БЕЙІМДЕЛІҢІЗ', help3Tag: '⚡ КЕНЕТ АУЫСУ',
+      help3Desc: 'Баннер жарқылдап ел ауысқанда, дәл сол әрекет НОРМА-дан ТЫЙЫМ-ға айналуы мүмкін. Қате жауап ұпай мен уақытты азайтады.'
     }
   };
 

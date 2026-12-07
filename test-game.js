@@ -63,10 +63,11 @@ check(I18N.getLang() === 'ru' && lsMap.get('cs_lang') === 'ru', 'language switch
 check(els.get('btnLang').textContent === '🌐 РУС ▾' && els.get('profBtnLbl').textContent === 'ПРОФИЛЬ', 'split language dropdown and profile button update immediately');
 check(I18N.DICT.kk.nickname === 'ОЙЫНШЫ АТЫ' && I18N.DICT.kk.norm === 'НОРМА' && I18N.DICT.kk.taboo === 'ТЫЙЫМ', 'natural Kazakh UI copy applied');
 
-// Mute persistence
+// Mute persistence & top-left quick sound sync
 setMuted(true);
-check(lsMap.get('cs_muted') === '1' && els.get('btnMute').textContent === 'ЗВУК: ВЫКЛ', 'mute state persisted under cs_muted');
+check(lsMap.get('taboo_sound') === 'off' && els.get('btnMute').textContent === 'ЗВУК: ВЫКЛ' && els.get('btnSoundQuick').textContent === '🔇', 'sound mute persisted under taboo_sound and synced across Profile and top-left button');
 setMuted(false);
+check(lsMap.get('taboo_sound') === 'on' && els.get('btnSoundQuick').textContent === '🔊', 'unmute persisted under taboo_sound and updates icon');
 
 // Cross-language multiplayer determinism: kk vs ru with same seed -> identical context IDs & item IDs
 setLang('kk');

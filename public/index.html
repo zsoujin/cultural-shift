@@ -4,7 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0A0A0A">
-<title>TABOO</title>
+<title>TABOO — Cultural Reflex Arcade</title>
+<meta name="description" content="Sort social norms vs. taboos under shifting cultural rules. Solo &amp; live multiplayer.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="TABOO — Cultural Reflex Arcade">
+<meta property="og:description" content="Sort social norms vs. taboos under shifting cultural rules. Solo &amp; live multiplayer.">
+<meta property="og:url" content="https://taboo.soujin.me">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="TABOO — Cultural Reflex Arcade">
+<meta name="twitter:description" content="Sort social norms vs. taboos under shifting cultural rules. Solo &amp; live multiplayer.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%230A0A0A'/%3E%3Crect x='2' y='2' width='60' height='60' fill='none' stroke='%23FFFFFF' stroke-opacity='.2' stroke-width='2'/%3E%3Crect x='10' y='12' width='22' height='10' fill='%23FF1744'/%3E%3Crect x='32' y='12' width='22' height='10' fill='%2300E676'/%3E%3Crect x='26' y='22' width='12' height='30' fill='%23FFFFFF'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Manrope:wght@600;700;800&subset=cyrillic,cyrillic-ext&display=swap" rel="stylesheet">
@@ -39,6 +48,10 @@
   </footer>
 
   <div id="overlay">
+    <div id="topLeftControls" class="top-left-controls">
+      <button id="btnHelp" class="icon-btn" type="button" aria-label="How to Play">?</button>
+      <button id="btnSoundQuick" class="icon-btn" type="button" aria-label="Sound">🔊</button>
+    </div>
     <div id="topControls" class="top-controls">
       <div class="lang-wrap">
         <button id="btnLang" class="top-btn" type="button" aria-haspopup="menu" aria-expanded="false">🌐 EN ▾</button>
@@ -75,13 +88,17 @@
       <div id="menuMsg" class="msg"></div>
       <p id="menuBlurb">Sort each gesture into <b style="color:#00E676">NORM</b> (right) or <b style="color:#FF1744">TABOO</b> (left) for the active culture. The rule changes mid-run.</p>
       <div class="sub" id="controlsHint">← / A TABOO · → / D NORM · SPACE RETRY · SWIPE OR TAP SIDES</div>
+      <footer class="studio-footer">© 2026 SOUJIN PRODUCTIONS · <a href="https://soujin.me" target="_blank" rel="noopener noreferrer">soujin.me</a></footer>
     </section>
 
     <!-- LOBBY -->
     <section id="s-lobby" class="screen">
       <div class="sub" id="lobbyKind">PRIVATE ROOM</div>
       <div id="roomcode">ROOM: ----</div>
-      <button id="btnCopy" class="btn" data-i18n="copyCode">COPY CODE</button>
+      <div class="lobby-actions">
+        <button id="btnCopy" class="btn" data-i18n="copyCode">COPY CODE</button>
+        <button id="btnCopyLink" class="btn" data-i18n="copyInvite">COPY INVITE LINK</button>
+      </div>
       <ul id="plist"></ul>
       <div id="lobbyInfo" class="sub"></div>
       <button id="btnStart" class="btn primary" data-i18n="startMatch">START MATCH</button>
@@ -139,6 +156,29 @@
       <div class="modal-head" data-i18n="globalTop">GLOBAL TOP 15</div>
       <ol id="globalList"></ol>
       <button id="btnLbClose" class="btn primary full" type="button" data-i18n="close">DONE</button>
+    </div>
+  </div>
+
+  <!-- HOW TO PLAY MODAL -->
+  <div id="helpModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-box help-box">
+      <div class="modal-head" data-i18n="helpTitle">HOW TO PLAY</div>
+      <div class="help-step">
+        <div class="help-title" data-i18n="help1Title">1. CHECK THE CULTURE</div>
+        <div class="help-tag tag-ctx" data-i18n="help1Tag">🇯🇵 JAPAN // DINING</div>
+        <p data-i18n="help1Desc">Rules depend on the active country banner at the top, not your local habits.</p>
+      </div>
+      <div class="help-step">
+        <div class="help-title" data-i18n="help2Title">2. SORT FAST</div>
+        <div class="help-tag tag-sort" data-i18n="help2Tag">← TABOO  |  NORM →</div>
+        <p data-i18n="help2Desc">Tap the bottom buttons, swipe the card, or press A/D (←/→). Build streaks (x2, x4, x8) for higher multipliers.</p>
+      </div>
+      <div class="help-step">
+        <div class="help-title" data-i18n="help3Title">3. ADAPT TO CONTEXT SHIFTS</div>
+        <div class="help-tag tag-shift" data-i18n="help3Tag">⚡ MID-RUN FLIP</div>
+        <p data-i18n="help3Desc">When the banner flashes and changes country mid-run, the exact same action can flip from NORM to TABOO instantly. Wrong swipes deduct points and time.</p>
+      </div>
+      <button id="btnHelpClose" class="btn primary full" type="button" data-i18n="gotIt">GOT IT</button>
     </div>
   </div>
 </div>
