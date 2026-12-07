@@ -128,37 +128,46 @@ function makeMockDB() {
   const rIndex = await worker.fetch(new Request('https://taboo.soujin.me/'), env);
   check(rIndex.status === 200 && (await rIndex.text()).includes('OK'), 'static assets fallback works');
 
-  // 2. D1 Score validation & upsert + Leaderboard GET
+  // 2. D1 Score validation, profanity filter, rate limiting & Leaderboard GET
   const bad1 = await worker.fetch(new Request('https://taboo.soujin.me/api/score', {
-    method: 'POST', body: JSON.stringify({ playerId: '', nickname: 'A', score: 100 })
+    method: 'POST', body: JSON.stringify({ playerId: 'short', nickname: 'A', score: 100 })
   }), env);
-  check(bad1.status === 400, 'rejects empty playerId');
+  check(bad1.status === 400, 'rejects short/invalid playerId (<8 chars)');
 
   const bad2 = await worker.fetch(new Request('https://taboo.soujin.me/api/score', {
-    method: 'POST', body: JSON.stringify({ playerId: 'u1', nickname: 'A', score: 125 })
+    method: 'POST', body: JSON.stringify({ playerId: 'player_11111111', nickname: 'A', score: 125 })
   }), env);
   check(bad2.status === 400, 'rejects score not divisible by 50');
 
   const bad3 = await worker.fetch(new Request('https://taboo.soujin.me/api/score', {
-    method: 'POST', body: JSON.stringify({ playerId: 'u1', nickname: 'A', score: 35000 })
+    method: 'POST', body: JSON.stringify({ playerId: 'player_11111111', nickname: 'A', score: 15500 })
   }), env);
-  check(bad3.status === 400, 'rejects score > 30000');
+  check(bad3.status === 400, 'rejects score > 15000');
 
   const ok1 = await worker.fetch(new Request('https://taboo.soujin.me/api/score', {
-    method: 'POST', body: JSON.stringify({ playerId: 'u1', nickname: 'Айбек', score: 1200, avatarId: 5 })
+    method: 'POST', headers: { 'CF-Connecting-IP': '1.1.1.1' },
+    body: JSON.stringify({ playerId: 'player_11111111', nickname: 'Айбек', score: 1200, avatarId: 5 })
   }), env);
+  const rateLimited = await worker.fetch(new Request('https://taboo.soujin.me/api/score', {
+    method: 'POST', headers: { 'CF-Connecting-IP': '1.1.1.1' },
+    body: JSON.stringify({ playerId: 'player_11111111', nickname: 'Айбек', score: 1400, avatarId: 9 })
+  }), env);
+  check(rateLimited.status === 429, 'rate limits duplicate submission within 5s with 429');
+
   const ok2 = await worker.fetch(new Request('https://taboo.soujin.me/api/score', {
-    method: 'POST', body: JSON.stringify({ playerId: 'u1', nickname: 'Айбек', score: 800, avatarId: 9 })
+    method: 'POST', headers: { 'CF-Connecting-IP': '2.2.2.2' },
+    body: JSON.stringify({ playerId: 'player_22222222', nickname: 'Alice', score: 2500, avatarId: 3 })
   }), env);
-  const ok3 = await worker.fetch(new Request('https://taboo.soujin.me/api/score', {
-    method: 'POST', body: JSON.stringify({ playerId: 'u2', nickname: 'Alice', score: 2500, avatarId: 3 })
+  const okProfane = await worker.fetch(new Request('https://taboo.soujin.me/api/score', {
+    method: 'POST', headers: { 'CF-Connecting-IP': '3.3.3.3' },
+    body: JSON.stringify({ playerId: 'player_33333333', nickname: '<b>fuck</b>', score: 500, avatarId: 99 })
   }), env);
-  check(ok1.status === 200 && ok2.status === 200 && ok3.status === 200, 'valid scores upsert cleanly');
+  check(ok1.status === 200 && ok2.status === 200 && okProfane.status === 200, 'valid scores upsert cleanly');
 
   const lbRes = await worker.fetch(new Request('https://taboo.soujin.me/api/leaderboard'), env);
   const lb = (await lbRes.json()).leaderboard;
-  check(lb.length === 2 && lb[0].nickname === 'Alice' && lb[0].best_score === 2500 && lb[0].avatar_id === 3 && lb[1].best_score === 1200 && lb[1].avatar_id === 9,
-    'D1 leaderboard returns sorted top scores with avatar_id keeping MAX(best_score)');
+  check(lb.length === 3 && lb[0].nickname === 'Alice' && lb[0].best_score === 2500 && lb[0].avatar_id === 3 && lb[2].nickname === 'PLAYER' && lb[2].avatar_id === 11,
+    'D1 leaderboard sorts top scores, filters profanity to PLAYER, and clamps avatar_id to 0..11');
 
   // 3. Private Room create + WS upgrade + Lobby + Host promotion + Match + Sabotage
   const crRes = await worker.fetch(new Request('https://taboo.soujin.me/api/room/create', { method: 'POST' }), env);
@@ -192,10 +201,17 @@ function makeMockDB() {
 
   // Advance startAt so SYNC_STATE is in window
   roomDO.meta.startAt = Date.now() - 1000;
+  // Spoofed delta > +800 is rejected
   await roomDO.webSocketMessage(s1, JSON.stringify({ type: 'SYNC_STATE', score: 1500, combo: 8 }));
+  check(s1.deserializeAttachment().score === 0, 'GameRoom rejects SYNC_STATE jump > +800');
+  // Valid +800 delta accepted
+  await roomDO.webSocketMessage(s1, JSON.stringify({ type: 'SYNC_STATE', score: 800, combo: 8 }));
+  // Rapid message < 180ms ignored
+  await roomDO.webSocketMessage(s1, JSON.stringify({ type: 'SYNC_STATE', score: 1600, combo: 8 }));
+  check(s1.deserializeAttachment().score === 800, 'GameRoom enforces 180ms minimum interval between SYNC_STATE messages');
   await roomDO.webSocketMessage(s2, JSON.stringify({ type: 'SYNC_STATE', score: 600, combo: 2 }));
   const liveLb = s2.last('LEADERBOARD_UPDATE').rankings;
-  check(liveLb[0].nickname === 'Host1' && liveLb[0].score === 1500 && liveLb[0].avatarId === 2, 'SYNC_STATE broadcasts sorted LEADERBOARD_UPDATE with avatarId');
+  check(liveLb[0].nickname === 'Host1' && liveLb[0].score === 800 && liveLb[0].avatarId === 2, 'SYNC_STATE broadcasts sorted LEADERBOARD_UPDATE with avatarId');
 
   await roomDO.webSocketMessage(s1, JSON.stringify({ type: 'TRIGGER_SABOTAGE' }));
   check(!!s2.last('FORCE_SHIFT') && !s1.last('FORCE_SHIFT'), 'TRIGGER_SABOTAGE sends FORCE_SHIFT only to rivals');

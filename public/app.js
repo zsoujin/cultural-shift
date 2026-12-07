@@ -246,7 +246,7 @@
 
   function submitGlobalScore(score) {
     if (typeof fetch !== 'function') return;
-    if (!Number.isInteger(score) || score <= 0 || score > 30000 || score % 50 !== 0) return;
+    if (!Number.isInteger(score) || score <= 0 || score > 15000 || score % 50 !== 0) return;
     fetch(API_BASE + '/api/score', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

@@ -6,6 +6,14 @@ const LOBBY_COUNTDOWN = 10000;
 const END_GRACE = 1500;
 const MAX_PLAYERS = 20;
 const STALE_ROOM_MS = 10 * 60 * 1000;
+const MAX_SCORE = 15000;
+const MAX_SYNC_DELTA = 800;
+const MIN_SYNC_INTERVAL_MS = 180;
+const SCORE_RATE_LIMIT_MS = 5000;
+
+const PLAYER_ID_RE = /^[A-Za-z0-9_-]{8,64}$/;
+const PROFANITY_RE = /\b(fuck|shit|bitch|cunt|dick|cock|pussy|asshole|nigger|nigga|faggot|whore|slut|bastard|blyat|blyad|suka|cyka|pidor|хуй|пизд|бляд|блят|сука|ебан|ёбан|нахуй|пидор|гандон|шлюха|қотақ|сігейін|шешең)\b/iu;
+const scoreRateMap = new Map(); // key -> lastSubmitMs
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -27,17 +35,42 @@ function randomSeed() {
   return randomInt(2147483646) + 1;
 }
 
-function cleanNickname(raw, maxLen = 16) {
-  const s = String(raw == null ? '' : raw)
+function cleanNickname(raw, maxLen = 16, fallback = null) {
+  const stripped = String(raw == null ? '' : raw)
+    .replace(/<[^>]*>/g, '')
+    .replace(/[\u0000-\u001F\u007F]/g, '')
     .replace(/[^\p{L}\p{N} _-]/gu, '')
     .trim()
     .slice(0, maxLen);
-  return s || 'AGENT_' + (1000 + randomInt(9000));
+  if (!stripped || PROFANITY_RE.test(stripped)) {
+    return fallback || 'PLAYER';
+  }
+  return stripped;
 }
 
 function cleanAvatarId(raw) {
   const n = Number(raw);
-  return Number.isInteger(n) && n >= 0 && n < 12 ? n : 0;
+  if (!Number.isInteger(n)) return 0;
+  return Math.max(0, Math.min(11, n));
+}
+
+function isRateLimited(playerId, ip) {
+  const now = Date.now();
+  if (scoreRateMap.size > 500) {
+    for (const [k, ts] of scoreRateMap.entries()) {
+      if (now - ts > SCORE_RATE_LIMIT_MS * 2) scoreRateMap.delete(k);
+    }
+  }
+  const pKey = 'pid:' + playerId;
+  const iKey = ip ? 'ip:' + ip : null;
+  const pLast = scoreRateMap.get(pKey) || 0;
+  const iLast = iKey ? (scoreRateMap.get(iKey) || 0) : 0;
+  if (now - pLast < SCORE_RATE_LIMIT_MS || (iKey && now - iLast < SCORE_RATE_LIMIT_MS)) {
+    return true;
+  }
+  scoreRateMap.set(pKey, now);
+  if (iKey) scoreRateMap.set(iKey, now);
+  return false;
 }
 
 function generateRoomCode(existing) {
@@ -76,14 +109,18 @@ export default {
       let body;
       try { body = await request.json(); } catch (e) { return json({ error: 'Invalid JSON' }, 400); }
       const playerId = typeof body?.playerId === 'string' ? body.playerId.trim() : '';
-      if (!playerId || playerId.length > 64) {
+      if (!PLAYER_ID_RE.test(playerId)) {
         return json({ error: 'Invalid playerId' }, 400);
       }
       const score = body?.score;
-      if (!Number.isInteger(score) || score <= 0 || score > 30000 || score % 50 !== 0) {
+      if (!Number.isInteger(score) || score < 0 || score > MAX_SCORE || score % 50 !== 0) {
         return json({ error: 'Invalid score' }, 400);
       }
-      const nickname = cleanNickname(body?.nickname, 16);
+      const clientIp = (request.headers.get('CF-Connecting-IP') || request.headers.get('X-Forwarded-For') || '').split(',')[0].trim();
+      if (isRateLimited(playerId, clientIp)) {
+        return json({ error: 'Too many requests' }, 429);
+      }
+      const nickname = cleanNickname(body?.nickname, 16, 'PLAYER');
       const avatarId = cleanAvatarId(body?.avatarId);
       try {
         await env.DB.prepare(
@@ -396,6 +433,7 @@ export class GameRoom {
       p.score = 0;
       p.combo = 1;
       p.lastSabotage = 0;
+      p.lastSyncAt = 0;
       this.setPlayer(ws, p);
     }
 
@@ -490,7 +528,8 @@ export class GameRoom {
       inLobby: false,
       playing: false,
       finished: false,
-      lastSabotage: 0
+      lastSabotage: 0,
+      lastSyncAt: 0
     });
 
     this.send(server, { type: 'WELCOME', id, serverNow: Date.now() });
@@ -542,10 +581,14 @@ export class GameRoom {
         if (this.meta.status !== 'IN_PROGRESS' || !p.playing) return;
         const now = Date.now();
         if (now < this.meta.startAt - 200 || now > this.meta.startAt + MATCH_MS + END_GRACE) return;
+        if (p.lastSyncAt && now - p.lastSyncAt < MIN_SYNC_INTERVAL_MS) return;
         const score = Number(m.score), combo = Number(m.combo);
-        if (!Number.isFinite(score) || !Number.isFinite(combo)) return;
-        p.score = Math.max(0, Math.min(30000, Math.floor(score)));
-        p.combo = Math.max(1, Math.min(8, Math.floor(combo)));
+        if (!Number.isInteger(score) || !Number.isInteger(combo)) return;
+        if (score < 0 || score > MAX_SCORE || score % 50 !== 0) return;
+        if (score - p.score > MAX_SYNC_DELTA) return;
+        p.lastSyncAt = now;
+        p.score = score;
+        p.combo = Math.max(1, Math.min(8, combo));
         this.setPlayer(ws, p);
         this.broadcastLeaderboard();
         break;
