@@ -30,13 +30,16 @@
     'btnCopy', 'btnStart', 'btnLeaveLobby', 'btnProfile', 'profileModal', 'profNick', 'btnMute', 'btnProfClose',
     'langBtns', 'menuBlurb', 'controlsHint', 'lblScore', 'lblBest', 'hintL', 'hintR', 'recapTitle',
     'btnGlobalLb', 'lbModal', 'globalList', 'btnLbClose', 'watermark', 'btnMenuAvatar', 'avatarGrid',
-    'profBtnAv', 'profBtnLbl', 'tutTop', 'tutBot', 'hint', 'btnRerollMenu', 'btnRerollProf'].forEach(id => el[id] = $(id));
+    'profBtnAv', 'profBtnLbl', 'tutTop', 'tutBot', 'hint', 'btnRerollMenu', 'btnRerollProf',
+    'topControls', 'btnLang', 'langMenu'].forEach(id => el[id] = $(id));
   const screens = { menu: $('s-menu'), lobby: $('s-lobby'), results: $('s-results') };
   function showScreen(name) {
     el.overlay.classList.toggle('hidden', !name);
     el.app.classList.toggle('in-menu', name === 'menu');
     Object.keys(screens).forEach(k => screens[k].classList.toggle('hidden', k !== name));
-    if (el.btnProfile) el.btnProfile.classList.toggle('hidden', name !== 'menu' && name !== 'results');
+    const showTop = name === 'menu' || name === 'results';
+    if (el.topControls) el.topControls.classList.toggle('hidden', !showTop);
+    if (!showTop) setLangMenu(false);
   }
 
   let best = 0;
@@ -247,7 +250,7 @@
   let cur = null;
   let drag = { active: false, id: null, sx: 0, x: 0, moved: false };
   const flyers = [];
-  let toastTimer = 0, last = performance.now(), finalizeTimer = 0, profileOpen = false, lbOpen = false;
+  let toastTimer = 0, last = performance.now(), finalizeTimer = 0, profileOpen = false, lbOpen = false, langMenuOpen = false;
 
   const multOf = st => st >= 15 ? 8 : st >= 10 ? 4 : st >= 5 ? 2 : 1;
 
@@ -789,13 +792,22 @@
   }
 
   // ---- Profile modal & live i18n ----
+  function setLangMenu(open) {
+    langMenuOpen = !!open;
+    if (el.langMenu) el.langMenu.classList.toggle('hidden', !langMenuOpen);
+    if (el.btnLang && el.btnLang.setAttribute) el.btnLang.setAttribute('aria-expanded', langMenuOpen ? 'true' : 'false');
+  }
+
   function updateProfileControls() {
-    if (el.langBtns && el.langBtns.querySelectorAll) {
-      const active = I18N.getLang();
-      el.langBtns.querySelectorAll('[data-lang]').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.lang === active);
-      });
-    }
+    const active = I18N.getLang();
+    [el.langBtns, el.langMenu].forEach(box => {
+      if (box && box.querySelectorAll) {
+        box.querySelectorAll('[data-lang]').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.lang === active);
+        });
+      }
+    });
+    if (el.btnLang) el.btnLang.textContent = t('langBtn');
     if (el.btnMute) {
       el.btnMute.textContent = muted ? t('soundOff') : t('soundOn');
       el.btnMute.classList.toggle('muted', muted);
@@ -850,6 +862,7 @@
   // ---- Input ----
   const typing = e => e.target && e.target.tagName === 'INPUT';
   window.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && langMenuOpen) { e.preventDefault(); setLangMenu(false); return; }
     if (e.key === 'Escape' && profileOpen) { e.preventDefault(); showProfile(false); return; }
     if (e.key === 'Escape' && lbOpen) { e.preventDefault(); showGlobalLb(false); return; }
     if (typing(e)) {
@@ -925,7 +938,24 @@
   }
   if (el.btnRerollMenu) el.btnRerollMenu.addEventListener('click', () => { audio(); rerollNick(); });
   if (el.btnRerollProf) el.btnRerollProf.addEventListener('click', () => { audio(); rerollNick(); });
-  if (el.btnProfile) el.btnProfile.addEventListener('click', () => showProfile(true));
+  if (el.btnLang) {
+    el.btnLang.addEventListener('click', e => {
+      e.stopPropagation();
+      setLangMenu(!langMenuOpen);
+    });
+  }
+  if (el.langMenu) {
+    el.langMenu.addEventListener('click', e => {
+      const btn = e.target && e.target.closest ? e.target.closest('[data-lang]') : null;
+      if (btn && btn.dataset.lang) { setLang(btn.dataset.lang); setLangMenu(false); }
+    });
+  }
+  document.addEventListener('click', e => {
+    if (langMenuOpen && el.langMenu && el.btnLang && !el.langMenu.contains(e.target) && !el.btnLang.contains(e.target)) {
+      setLangMenu(false);
+    }
+  });
+  if (el.btnProfile) el.btnProfile.addEventListener('click', () => { setLangMenu(false); showProfile(true); });
   if (el.btnMenuAvatar) el.btnMenuAvatar.addEventListener('click', () => showProfile(true));
   if (el.avatarGrid) {
     el.avatarGrid.addEventListener('click', e => {

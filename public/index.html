@@ -7,7 +7,7 @@
 <title>TABOO</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Manrope:wght@600;800&subset=cyrillic,cyrillic-ext&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Manrope:wght@600;700;800&subset=cyrillic,cyrillic-ext&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -39,7 +39,17 @@
   </footer>
 
   <div id="overlay">
-    <button id="btnProfile" class="profile-btn" type="button"><span id="profBtnAv" class="avatar-badge sm"></span><span id="profBtnLbl">🌐 EN · PROFILE</span></button>
+    <div id="topControls" class="top-controls">
+      <div class="lang-wrap">
+        <button id="btnLang" class="top-btn" type="button" aria-haspopup="menu" aria-expanded="false">🌐 EN ▾</button>
+        <div id="langMenu" class="lang-menu hidden" role="menu">
+          <button type="button" role="menuitem" data-lang="en">EN</button>
+          <button type="button" role="menuitem" data-lang="ru">РУС</button>
+          <button type="button" role="menuitem" data-lang="kk">ҚАЗ</button>
+        </div>
+      </div>
+      <button id="btnProfile" class="top-btn" type="button"><span id="profBtnAv" class="avatar-badge sm"></span><span id="profBtnLbl">PROFILE</span></button>
+    </div>
 
     <!-- MENU -->
     <section id="s-menu" class="screen">

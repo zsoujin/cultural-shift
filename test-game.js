@@ -60,7 +60,8 @@ check(afterReroll !== beforeReroll && els.get('nick').value === afterReroll && e
 // Switch to ru and verify instant persistence & UI update
 setLang('ru');
 check(I18N.getLang() === 'ru' && lsMap.get('cs_lang') === 'ru', 'language switch persists under cs_lang');
-check(els.get('profBtnLbl').textContent === '🌐 РУС · ПРОФИЛЬ', 'combined language/profile button updates immediately on language switch');
+check(els.get('btnLang').textContent === '🌐 РУС ▾' && els.get('profBtnLbl').textContent === 'ПРОФИЛЬ', 'split language dropdown and profile button update immediately');
+check(I18N.DICT.kk.nickname === 'ОЙЫНШЫ АТЫ' && I18N.DICT.kk.norm === 'НОРМА' && I18N.DICT.kk.taboo === 'ТЫЙЫМ', 'natural Kazakh UI copy applied');
 
 // Mute persistence
 setMuted(true);
