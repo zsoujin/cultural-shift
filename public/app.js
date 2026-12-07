@@ -29,10 +29,10 @@
     'stage', 'toast', 'flash', 'overlay', 'result', 'retry', 'leave', 'lb', 'cd', 'podium', 'recap', 'recapwrap',
     'nick', 'code', 'btnSolo', 'btnPublic', 'btnCreate', 'btnJoin', 'menuMsg', 'roomcode', 'plist', 'lobbyInfo', 'lobbyKind',
     'btnCopy', 'btnStart', 'btnLeaveLobby', 'btnProfile', 'profileModal', 'profNick', 'btnMute', 'btnProfClose',
-    'langBtns', 'menuBlurb', 'controlsHint', 'lblScore', 'lblBest', 'hintL', 'hintR', 'recapTitle',
+    'langBtns', 'menuBlurb', 'controlsHint', 'controlsHintMobile', 'lblScore', 'lblBest', 'hintL', 'hintR', 'recapTitle',
     'btnGlobalLb', 'lbModal', 'globalList', 'btnLbClose', 'watermark', 'btnMenuAvatar', 'avatarGrid',
     'profBtnAv', 'profBtnLbl', 'tutTop', 'tutBot', 'hint', 'btnRerollMenu', 'btnRerollProf',
-    'topControls', 'btnLang', 'langMenu', 'topLeftControls', 'btnHelp', 'btnSoundQuick',
+    'overlayBar', 'topControls', 'btnLang', 'langMenu', 'topLeftControls', 'btnHelp', 'btnSoundQuick',
     'helpModal', 'btnHelpClose', 'btnCopyLink', 'cardSlot', 'btnGameExit', 'btnGameSound'].forEach(id => el[id] = $(id));
   const screens = { menu: $('s-menu'), lobby: $('s-lobby'), results: $('s-results') };
   function showScreen(name) {
@@ -40,8 +40,7 @@
     el.app.classList.toggle('in-menu', name === 'menu');
     Object.keys(screens).forEach(k => screens[k].classList.toggle('hidden', k !== name));
     const showTop = name === 'menu' || name === 'results';
-    if (el.topControls) el.topControls.classList.toggle('hidden', !showTop);
-    if (el.topLeftControls) el.topLeftControls.classList.toggle('hidden', !showTop);
+    if (el.overlayBar) el.overlayBar.classList.toggle('hidden', !showTop);
     const inGame = !name;
     if (el.btnGameExit) el.btnGameExit.classList.toggle('hidden', !inGame);
     if (el.btnGameSound) el.btnGameSound.classList.toggle('hidden', !inGame);
@@ -892,6 +891,7 @@
     }
     if (el.menuBlurb) el.menuBlurb.innerHTML = t('menuBlurb');
     if (el.controlsHint) el.controlsHint.textContent = t('controlsHint');
+    if (el.controlsHintMobile) el.controlsHintMobile.textContent = t('controlsHintMobile');
     if (el.hintL) el.hintL.innerHTML = '← ' + t('taboo') + '<kbd>A</kbd>';
     if (el.hintR) el.hintR.innerHTML = '<kbd>D</kbd>' + t('norm') + ' →';
     if (el.profBtnLbl) el.profBtnLbl.textContent = t('profileBtn');

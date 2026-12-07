@@ -190,13 +190,13 @@ body {
 
 /* Overlay + screens */
 #overlay {
-  position: fixed; inset: 0; z-index: 20;
+  position: fixed; inset: 0; z-index: 20; min-height: 100dvh;
   background-color: #0A0A0A;
   background-image:
     linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px);
   background-size: 40px 40px;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center;
   overflow-y: auto; touch-action: pan-y;
 }
 #overlay.hidden { display: none; }
@@ -209,7 +209,7 @@ body {
 .screen {
   width: 100%; max-width: 520px; margin: auto 0;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 12px; text-align: center; padding: 24px 20px;
+  gap: 12px; text-align: center; padding: 16px 20px calc(18px + env(safe-area-inset-bottom));
 }
 .screen.hidden { display: none; }
 .screen h1.brand {
@@ -264,9 +264,13 @@ input:focus { border-color: #fff; }
 #recap li.none { border-left-color: var(--ok); color: var(--ok); }
 .msg-wide { max-width: 420px; }
 
-/* Top-left quick controls ([?] Help + [🔊] Sound) */
-.top-left-controls {
-  position: fixed; top: 20px; left: 20px; z-index: 25;
+/* Non-overlapping overlay top bar (Help + Sound | Language + Profile) */
+.overlay-bar {
+  display: flex; justify-content: space-between; align-items: center;
+  width: 100%; max-width: 900px; flex-shrink: 0;
+  padding: max(14px, env(safe-area-inset-top)) 16px 0; z-index: 25;
+}
+.top-left-controls, .top-controls {
   display: flex; align-items: center; gap: 8px;
 }
 .icon-btn {
@@ -301,14 +305,22 @@ input:focus { border-color: #fff; }
 .help-step p { font-size: 12px; color: #bbb; line-height: 1.4; }
 
 /* Top-right controls (Language dropdown + Profile button) & modal */
-.top-controls {
-  position: fixed; top: 20px; right: 20px; z-index: 25;
-  display: flex; align-items: center; gap: 8px;
-}
 .top-btn {
-  display: inline-flex; align-items: center; gap: 7px; height: 34px;
+  display: inline-flex; align-items: center; gap: 7px; height: 36px;
   font-family: var(--sans); font-weight: 800; font-size: 12px; letter-spacing: .04em;
   background: #141414; color: #fff; border: 2px solid #444; padding: 0 11px; cursor: pointer; touch-action: manipulation;
+}
+.hint-mobile { display: none; }
+@media (max-width: 640px), (pointer: coarse) {
+  .hint-desktop { display: none; }
+  .hint-mobile { display: block; }
+}
+@media (max-width: 420px) {
+  .overlay-bar { padding: max(12px, env(safe-area-inset-top)) 12px 0; }
+  .top-left-controls, .top-controls { gap: 6px; }
+  .icon-btn { width: 34px; height: 34px; font-size: 14px; }
+  .top-btn { height: 34px; padding: 0 10px; font-size: 12px; gap: 6px; }
+  .screen h1.brand { font-size: clamp(48px, 15vw, 76px); }
 }
 .top-btn:hover { border-color: #fff; background: #fff; color: #000; }
 .lang-wrap { position: relative; }

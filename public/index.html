@@ -54,21 +54,23 @@
   </footer>
 
   <div id="overlay">
-    <div id="topLeftControls" class="top-left-controls">
-      <button id="btnHelp" class="icon-btn" type="button" aria-label="How to Play">?</button>
-      <button id="btnSoundQuick" class="icon-btn" type="button" aria-label="Sound">🔊</button>
-    </div>
-    <div id="topControls" class="top-controls">
-      <div class="lang-wrap">
-        <button id="btnLang" class="top-btn" type="button" aria-haspopup="menu" aria-expanded="false">🌐 EN ▾</button>
-        <div id="langMenu" class="lang-menu hidden" role="menu">
-          <button type="button" role="menuitem" data-lang="en">EN</button>
-          <button type="button" role="menuitem" data-lang="ru">РУС</button>
-          <button type="button" role="menuitem" data-lang="kk">ҚАЗ</button>
-        </div>
+    <header id="overlayBar" class="overlay-bar">
+      <div id="topLeftControls" class="top-left-controls">
+        <button id="btnHelp" class="icon-btn" type="button" aria-label="How to Play">?</button>
+        <button id="btnSoundQuick" class="icon-btn" type="button" aria-label="Sound">🔊</button>
       </div>
-      <button id="btnProfile" class="top-btn" type="button"><span id="profBtnAv" class="avatar-badge sm"></span><span id="profBtnLbl">PROFILE</span></button>
-    </div>
+      <div id="topControls" class="top-controls">
+        <div class="lang-wrap">
+          <button id="btnLang" class="top-btn" type="button" aria-haspopup="menu" aria-expanded="false">🌐 EN ▾</button>
+          <div id="langMenu" class="lang-menu hidden" role="menu">
+            <button type="button" role="menuitem" data-lang="en">EN</button>
+            <button type="button" role="menuitem" data-lang="ru">РУС</button>
+            <button type="button" role="menuitem" data-lang="kk">ҚАЗ</button>
+          </div>
+        </div>
+        <button id="btnProfile" class="top-btn" type="button"><span id="profBtnAv" class="avatar-badge sm"></span><span id="profBtnLbl">PROFILE</span></button>
+      </div>
+    </header>
 
     <!-- MENU -->
     <section id="s-menu" class="screen">
@@ -93,7 +95,8 @@
       </div>
       <div id="menuMsg" class="msg"></div>
       <p id="menuBlurb">Sort each gesture into <b style="color:#00E676">NORM</b> (right) or <b style="color:#FF1744">TABOO</b> (left) for the active culture. The rule changes mid-run.</p>
-      <div class="sub" id="controlsHint">← / A TABOO · → / D NORM · SPACE RETRY · SWIPE OR TAP SIDES</div>
+      <div class="sub hint-desktop" id="controlsHint">← / A TABOO · → / D NORM · SPACE RETRY · SWIPE OR TAP SIDES</div>
+      <div class="sub hint-mobile" id="controlsHintMobile">SWIPE LEFT / RIGHT OR TAP BUTTONS</div>
       <footer class="studio-footer">© 2026 SOUJIN PRODUCTIONS · <a href="https://soujin.me" target="_blank" rel="noopener noreferrer">soujin.me</a></footer>
     </section>
 
