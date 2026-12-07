@@ -78,16 +78,27 @@
         else {
           const win = new Set(hist.slice(-COOLDOWN));
           let pool = ids.filter(x => !win.has(x) && !pending.has(x));
-          const last2 = seq.slice(-2).map(x => rules[x].accept);       // avoid 3 same answers in a row
-          if (last2.length === 2 && last2[0] === last2[1]) {
-            const opp = pool.filter(x => rules[x].accept !== last2[0]);
-            if (opp.length) pool = opp;
-          }
           if (!pool.length) {                                          // tiny-context safety valve
             const win2 = new Set(hist.slice(-Math.floor(COOLDOWN / 2)));
             pool = ids.filter(x => !win2.has(x) && !pending.has(x));
           }
           if (!pool.length) pool = ids.filter(x => x !== hist[hist.length - 1]);
+
+          // Strict 50/50 polarity balancing, capping consecutive identical answers at max 3 in a row.
+          const last3 = seq.slice(-3).map(x => rules[x].accept);
+          const mustFlip = last3.length === 3 && last3[0] === last3[1] && last3[1] === last3[2];
+          let want = mustFlip ? !last3[0] : (rng() < 0.5);
+          // Also avoid setting up a 4-in-a-row when the next slot is pre-injected
+          const nextInj = slots[i + 1] ? rules[slots[i + 1]].accept : null;
+          if (!mustFlip && nextInj !== null && last3.length >= 2 && last3[last3.length - 1] === nextInj && last3[last3.length - 2] === nextInj) {
+            want = !nextInj;
+          }
+          let sidePool = pool.filter(x => rules[x].accept === want);
+          if (!sidePool.length && mustFlip) {
+            const win15 = new Set(hist.slice(-15));
+            sidePool = ids.filter(x => !win15.has(x) && !pending.has(x) && rules[x].accept === want);
+          }
+          if (sidePool.length) pool = sidePool;
           id = pool[Math.floor(rng() * pool.length)];
         }
         seq.push(id); hist.push(id);

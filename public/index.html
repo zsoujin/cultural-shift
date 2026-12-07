@@ -26,9 +26,11 @@
   <div id="bannerwrap"><div id="banner">CONTEXT: --</div></div>
   <main id="stage">
     <div id="watermark" aria-hidden="true"></div>
+    <div id="tutTop" class="tut-tip top hidden">1. CHECK ACTIVE CULTURE ↑</div>
     <ol id="lb" class="hidden"></ol>
     <div id="cd" class="hidden"></div>
     <div id="toast"><span></span></div>
+    <div id="tutBot" class="tut-tip bot hidden">2. TAP / SWIPE: TABOO OR NORM</div>
     <div id="flash"></div>
   </main>
   <footer id="hint">
@@ -37,7 +39,7 @@
   </footer>
 
   <div id="overlay">
-    <button id="btnProfile" class="profile-btn" type="button">⚙ PROFILE</button>
+    <button id="btnProfile" class="profile-btn" type="button"><span id="profBtnAv" class="avatar-badge sm"></span><span id="profBtnLbl">🌐 EN · PROFILE</span></button>
 
     <!-- MENU -->
     <section id="s-menu" class="screen">
@@ -48,6 +50,7 @@
           <div class="nick-row">
             <button id="btnMenuAvatar" class="avatar-trigger" type="button" aria-label="Avatar"></button>
             <input id="nick" maxlength="12" autocomplete="off" spellcheck="false">
+            <button id="btnRerollMenu" class="reroll-btn" type="button" aria-label="Random nickname" title="Random"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="8" cy="8" r="1.5" fill="currentColor"/><circle cx="16" cy="8" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="16" cy="16" r="1.5" fill="currentColor"/></svg></button>
           </div>
         </div>
         <button id="btnSolo" class="btn primary" data-i18n="soloRun">SOLO RUN</button>
@@ -93,7 +96,13 @@
   <div id="profileModal" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-box">
       <div class="modal-head" data-i18n="profileTitle">PROFILE &amp; SETTINGS</div>
-      <label class="field"><span data-i18n="nickname">NICKNAME</span><input id="profNick" maxlength="12" autocomplete="off" spellcheck="false"></label>
+      <div class="field">
+        <span data-i18n="nickname">NICKNAME</span>
+        <div class="nick-row">
+          <input id="profNick" maxlength="12" autocomplete="off" spellcheck="false">
+          <button id="btnRerollProf" class="reroll-btn" type="button" aria-label="Random nickname" title="Random"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="8" cy="8" r="1.5" fill="currentColor"/><circle cx="16" cy="8" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="16" cy="16" r="1.5" fill="currentColor"/></svg></button>
+        </div>
+      </div>
       <div class="field">
         <span data-i18n="avatar">AVATAR</span>
         <div id="avatarGrid" class="avatar-grid"></div>
@@ -126,6 +135,7 @@
 <script src="data.js"></script>
 <script src="icons.js"></script>
 <script src="avatars.js"></script>
+<script src="nicknames.js"></script>
 <script src="deck.js"></script>
 <script src="i18n.js"></script>
 <script src="app.js"></script>

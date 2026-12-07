@@ -6,16 +6,16 @@ const fs = require('fs');
 const path = require('path');
 
 const CT = {
-  JP: { id: 'jp_dining',        label: 'JAPAN // DINING',             color: '#FF1744' },
-  US: { id: 'us_business',      label: 'USA // BUSINESS',             color: '#2979FF' },
-  IN: { id: 'in_social',        label: 'INDIA // SOCIAL',             color: '#FF9800' },
-  CN: { id: 'cn_hospitality',   label: 'CHINA // HOSPITALITY',        color: '#D50000' },
-  ME: { id: 'me_social',        label: 'MIDDLE EAST // SOCIAL',       color: '#00BFA5' },
-  DE: { id: 'de_business',      label: 'GERMANY // BUSINESS',         color: '#FFD600' },
-  IT: { id: 'it_dining',        label: 'ITALY // DINING',             color: '#00E676' },
-  KR: { id: 'kr_hierarchy',     label: 'KOREA // HIERARCHY',          color: '#651FFF' },
-  BR: { id: 'br_social',        label: 'BRAZIL // SOCIAL',            color: '#00B0FF' },
-  CA: { id: 'ca_hospitality',   label: 'CENTRAL ASIA // HOSPITALITY', color: '#FF6D00' }
+  JP: { id: 'jp_dining',        label: '🇯🇵 JAPAN // DINING',            color: '#FF1744' },
+  US: { id: 'us_business',      label: '🇺🇸 USA // BUSINESS',            color: '#2979FF' },
+  IN: { id: 'in_social',        label: '🇮🇳 INDIA // IN GUESTS',         color: '#FF9800' },
+  CN: { id: 'cn_hospitality',   label: '🇨🇳 CHINA // HOSPITALITY',       color: '#D50000' },
+  ME: { id: 'me_social',        label: '🇦🇪 MIDDLE EAST // IN GUESTS',   color: '#00BFA5' },
+  DE: { id: 'de_business',      label: '🇩🇪 GERMANY // BUSINESS',        color: '#FFD600' },
+  IT: { id: 'it_dining',        label: '🇮🇹 ITALY // DINING',            color: '#00E676' },
+  KR: { id: 'kr_hierarchy',     label: '🇰🇷 KOREA // WITH ELDERS',       color: '#651FFF' },
+  BR: { id: 'br_social',        label: '🇧🇷 BRAZIL // SOCIAL',           color: '#00B0FF' },
+  CA: { id: 'ca_hospitality',   label: '🇰🇿 CENTRAL ASIA // HOSPITALITY', color: '#FF6D00' }
 };
 const MAX_NOTE = 45;
 const items = [];
@@ -24,7 +24,7 @@ function add(category, id, title, icon, Y, N, notes) {
 }
 
 // ===================== POLARIZING / INVERTIBLE =====================
-add('polar', 'slurping_noodles', 'Slurping Noodles', 'noodles', 'JP CN KR', 'US IT DE', {
+add('polar', 'slurping_noodles', 'Slurping Noodles', 'noodles', 'JP CN KR', 'US IT DE BR', {
   y: 'Normal; shows you enjoy the meal', JP: 'Shows appreciation for the noodles',
   n: 'Seen as noisy, poor table manners', IT: 'Pasta is twirled quietly' });
 add('polar', 'tipping_15', 'Tipping 15%', 'cash', 'US DE IN ME', 'JP CN KR IT', {
@@ -57,17 +57,17 @@ add('polar', 'one_hand_biz_card', 'One-Hand Biz Card', 'cardtoss', 'US', 'JP KR 
 add('polar', 'shoe_soles', 'Showing Shoe Soles', 'sole', 'US', 'ME IN JP KR CA', {
   US: 'Casual posture; no taboo', ME: 'Soles are seen as dirty and insulting', IN: 'Feet and soles are seen as impure',
   JP: 'Soles are considered unclean', KR: 'Pointing soles at elders is rude', CA: 'Soles toward others are disrespectful' });
-add('polar', 'blowing_nose', 'Blowing Nose Publicly', 'tissue', 'DE US', 'JP KR', {
+add('polar', 'blowing_nose', 'Blowing Nose Publicly', 'tissue', 'DE US', 'JP KR BR', {
   DE: 'Accepted when done discreetly', US: 'Normal and expected',
-  JP: 'Rude in public; excuse yourself', KR: 'Rude at the table; step away' });
+  JP: 'Rude in public; excuse yourself', KR: 'Rude at the table; step away', BR: 'Rude at the table; step away' });
 add('polar', 'thumbs_up', 'Thumbs Up', 'thumb', 'US DE BR IT JP CN', 'ME', {
   y: 'A positive approval sign', ME: 'Offensive in parts of the region' });
 add('polar', 'ok_sign', 'OK Hand Sign', 'ok', 'US JP KR', 'BR ME', {
   US: "Means 'all good'", JP: "Means 'OK' (or 'money')", KR: "Means 'OK' (or 'money')",
   BR: 'Vulgar gesture in Brazil', ME: 'Can read as an insult or evil eye' });
-add('polar', 'pointing_finger', 'Pointing With a Finger', 'finger', 'US', 'JP ME CN IN', {
+add('polar', 'pointing_finger', 'Pointing With a Finger', 'finger', 'US', 'JP ME CN IN BR', {
   US: 'Normal, everyday gesture', JP: 'Point with an open hand instead', ME: 'Rude; gesture with an open hand',
-  CN: 'Rude toward people; use an open palm', IN: 'Use the whole hand, not one finger' });
+  CN: 'Rude toward people; use an open palm', IN: 'Use the whole hand, not one finger', BR: 'Rude toward people; use an open palm' });
 add('polar', 'left_hand', 'Using Left Hand', 'hand', 'US DE IT JP BR CN', 'IN ME CA', {
   y: 'No taboo around the left hand', IN: 'Left hand is considered unclean',
   ME: 'Left hand is seen as unclean', CA: 'Right hand for food and greetings' });
@@ -141,29 +141,29 @@ add('polar', 'split_bill', 'Splitting the Bill', 'receipt', 'US DE IT', 'CN KR M
 add('polar', 'sit_unasked', 'Sitting Before Being Shown', 'seat', 'US', 'ME JP KR CN CA', {
   US: 'Open seating is common', ME: 'Wait for the host to seat you', JP: 'Seating reflects rank',
   KR: 'Seating is arranged by rank', CN: 'The host seats guests by rank', CA: 'The guest of honor sits at the head' });
-add('polar', 'saying_no', "Saying 'No' Directly", 'no', 'US DE', 'JP KR CN IN ME', {
+add('polar', 'saying_no', "Saying 'No' Directly", 'no', 'US DE', 'JP KR CN IN ME BR', {
   US: 'Clear refusals are accepted', DE: 'Directness is valued', JP: "A flat 'no' is avoided",
   KR: "A flat 'no' can embarrass", CN: 'Refuse indirectly to save face', IN: "A direct 'no' is softened",
-  ME: 'Refusals are softened with courtesy' });
-add('polar', 'boasting', 'Boasting of Success', 'star', 'US', 'JP KR CN DE', {
+  ME: 'Refusals are softened with courtesy', BR: "A flat 'no' is avoided" });
+add('polar', 'boasting', 'Boasting of Success', 'star', 'US', 'JP KR CN DE BR', {
   US: 'Self-promotion shows confidence', JP: 'Modesty is valued', KR: 'Humility is expected',
-  CN: 'Modesty is valued', DE: 'Facts beat self-promotion' });
+  CN: 'Modesty is valued', DE: 'Facts beat self-promotion', BR: 'Modesty is valued' });
 add('polar', 'unannounced_visit', 'Dropping By Unannounced', 'door', 'ME BR CA IN', 'DE US JP', {
   ME: 'Open-door hospitality', BR: 'Drop-in visits are welcome', CA: 'Guests are always welcome',
   IN: 'Unannounced guests are normal', DE: 'Call ahead; visits are planned', US: 'Call or text first',
   JP: 'Visits need advance notice' });
 add('polar', 'cross_gender_handshake', 'Cross-Gender Handshake', 'handshake', 'US DE IT BR', 'ME CA IN', {
   y: 'A normal, polite greeting', n: 'Wait for them to offer a hand' });
-add('polar', 'chrysanthemums', 'Chrysanthemum Bouquet', 'flower', 'US', 'JP IT DE KR CN', {
+add('polar', 'chrysanthemums', 'Chrysanthemum Bouquet', 'flower', 'US', 'JP IT DE KR CN BR', {
   US: 'A cheerful autumn flower', JP: 'Associated with funerals', IT: 'Flowers for funerals and graves',
-  DE: 'Flowers for graves and All Saints', KR: 'Associated with funerals', CN: 'Used at funerals and graves' });
+  DE: 'Flowers for graves and All Saints', KR: 'Associated with funerals', CN: 'Used at funerals and graves', BR: 'Flowers for funerals and graves' });
 add('polar', 'black_wedding', 'Wearing Black to a Wedding', 'shirt', 'US DE IT', 'CN IN', {
   y: 'Acceptable formal wear', CN: 'Black is unlucky at celebrations', IN: 'Black is inauspicious at weddings' });
 add('polar', 'white_funeral', 'Wearing White to a Funeral', 'shirt', 'CN IN', 'US DE IT BR', {
   CN: 'White is traditional mourning attire', IN: 'White is worn in mourning', n: 'Black is the mourning color' });
-add('polar', 'leaving_after_meal', 'Leaving Right After Eating', 'door', 'CN US', 'ME CA', {
+add('polar', 'leaving_after_meal', 'Leaving Right After Eating', 'door', 'CN US', 'ME CA BR', {
   CN: 'Banquets end soon after the meal', US: 'Meetings end when the meal ends',
-  ME: 'Linger for coffee or tea afterwards', CA: 'Stay for tea after the meal' });
+  ME: 'Linger for coffee or tea afterwards', CA: 'Stay for tea after the meal', BR: 'Linger for coffee or tea afterwards' });
 add('polar', 'self_pour', 'Pouring Your Own Drink', 'bottle', 'US DE IT BR', 'KR JP CN', {
   y: 'Self-serving is normal', KR: 'Others pour yours; you pour theirs',
   JP: 'Pour for others; they pour yours', CN: 'Offer to pour for others first' });
@@ -180,13 +180,13 @@ add('polar', 'hand_gestures', 'Expressive Hand Gestures', 'gesture', 'IT BR ME',
 add('polar', 'standing_close', 'Standing Very Close', 'close', 'BR ME IT', 'US DE JP', {
   y: 'Close distance signals warmth', US: "Keep an arm's length", DE: 'Keep a larger personal distance',
   JP: 'Keep a respectful distance' });
-add('polar', 'open_disagreement', 'Disagreeing Openly', 'swap', 'US DE', 'JP KR CN', {
+add('polar', 'open_disagreement', 'Disagreeing Openly', 'swap', 'US DE', 'JP KR CN BR', {
   US: 'Debate is welcomed', DE: 'Open debate is valued', JP: 'Avoid open disagreement; save face',
-  KR: 'Never openly contradict seniors', CN: 'Disagree privately to save face' });
-add('polar', 'empty_handed', 'Visiting Empty-Handed', 'palms', 'US', 'JP CN KR IN ME CA DE', {
+  KR: 'Never openly contradict seniors', CN: 'Disagree privately to save face', BR: 'Avoid open disagreement; save face' });
+add('polar', 'empty_handed', 'Visiting Empty-Handed', 'palms', 'US', 'JP CN KR IN ME CA DE BR', {
   US: 'Optional at casual gatherings', JP: 'Bring a small gift (temiyage)', CN: 'Bring fruit, tea, or a small gift',
   KR: 'Bring a small gift', IN: 'Bring sweets or fruit', ME: 'Bring dates, sweets, or pastries',
-  CA: 'Bring bread, sweets, or tea', DE: 'Bring flowers or a small gift' });
+  CA: 'Bring bread, sweets, or tea', DE: 'Bring flowers or a small gift', BR: 'Bring flowers or a small gift' });
 
 // ===================== CONTEXT-SPECIFIC TABOOS & NORMS =====================
 add('specific', 'cappuccino_noon', 'Cappuccino After 12PM', 'coffee', '', 'IT', { IT: 'Milky coffee is a morning drink' });
@@ -208,8 +208,8 @@ add('specific', 'bread_upside_down', 'Bread Placed Upside Down', 'bread', '', 'C
 add('specific', 'du_uninvited', "Saying 'Du' Uninvited", 'nametag', '', 'DE', { DE: "Use 'Sie' until offered the 'du'" });
 add('specific', 'drop_title', "Dropping 'Herr Doktor'", 'nametag', '', 'DE', { DE: 'Academic titles are used in address' });
 add('specific', 'greet_everyone', 'Greeting Everyone Present', 'handshake', 'DE', '', { DE: 'Greet each person individually' });
-add('specific', 'hands_under_table', 'Hands Under the Table', 'palms', '', 'DE IT', {
-  DE: 'Keep hands visible above the table', IT: 'Keep hands visible above the table' });
+add('specific', 'hands_under_table', 'Hands Under the Table', 'palms', '', 'DE IT BR', {
+  DE: 'Keep hands visible above the table', IT: 'Keep hands visible above the table', BR: 'Keep hands visible above the table' });
 add('specific', 'soy_on_rice', 'Pouring Soy Sauce on Rice', 'rice', '', 'JP', { JP: 'Plain rice is eaten unseasoned' });
 add('specific', 'sweets_gift', 'Bringing Sweets as a Gift', 'gift', 'IN ME CA', '', {
   IN: 'Sweets are a traditional gift', ME: 'Dates and sweets are traditional gifts', CA: 'Bread, sweets, and tea are warm gifts' });

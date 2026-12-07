@@ -6,16 +6,17 @@
   const RULES = DATA.rules || Object.fromEntries(DATA.contexts.map(c => [c.id, c.rules]));
   const I18N = window.I18N;
   const AVATARS = window.AVATARS;
+  const NICKNAMES = window.NICKNAMES;
   const t = (k, v) => I18N.t(k, v);
   const loc = obj => I18N.loc(obj);
 
   // ---- Tunables ----
-  const START_TIME = 30, GOOD_BONUS = 0.3, BAD_PENALTY = 3.0;
-  const MP_PENALTY = 150, MP_DURATION = 45000;
+  const START_TIME = 30, GOOD_BONUS = 0.3, BAD_PENALTY = 3.0, ERR_ESCALATE = 2.0, ERR_LOCK_S = 0.35;
+  const SCORE_PENALTY = 150, MP_DURATION = 45000;
   const SHIFT_EVERY_S = 10, SHIFT_EVERY_CARDS = 12, SHIFT_DUR = 0.8, SHIFT_SLOW = 0.3;
   const CARD_TIME = { 1: 3.0, 2: 2.5, 4: 2.0, 8: 1.5 };
   const BEST_KEY = 'taboo.best', LEGACY_BEST_KEY = 'culturalShift.best', PLAYER_ID_KEY = 'cs_player_id', AVATAR_KEY = 'taboo_avatar_id';
-  const NICK_KEY = I18N.KEYS.nick, LEGACY_NICK_KEY = 'culturalShift.nick', MUTED_KEY = I18N.KEYS.muted;
+  const NICK_KEY = I18N.KEYS.nick, LEGACY_NICK_KEYS = ['cs_nickname', 'culturalShift.nick'], MUTED_KEY = I18N.KEYS.muted;
 
   // Seeded RNG (Mulberry32) and the smart deck live in deck.js (shared, deterministic).
   const Deck = window.Deck;
@@ -28,7 +29,8 @@
     'nick', 'code', 'btnSolo', 'btnPublic', 'btnCreate', 'btnJoin', 'menuMsg', 'roomcode', 'plist', 'lobbyInfo', 'lobbyKind',
     'btnCopy', 'btnStart', 'btnLeaveLobby', 'btnProfile', 'profileModal', 'profNick', 'btnMute', 'btnProfClose',
     'langBtns', 'menuBlurb', 'controlsHint', 'lblScore', 'lblBest', 'hintL', 'hintR', 'recapTitle',
-    'btnGlobalLb', 'lbModal', 'globalList', 'btnLbClose', 'watermark', 'btnMenuAvatar', 'avatarGrid'].forEach(id => el[id] = $(id));
+    'btnGlobalLb', 'lbModal', 'globalList', 'btnLbClose', 'watermark', 'btnMenuAvatar', 'avatarGrid',
+    'profBtnAv', 'profBtnLbl', 'tutTop', 'tutBot', 'hint', 'btnRerollMenu', 'btnRerollProf'].forEach(id => el[id] = $(id));
   const screens = { menu: $('s-menu'), lobby: $('s-lobby'), results: $('s-results') };
   function showScreen(name) {
     el.overlay.classList.toggle('hidden', !name);
@@ -57,6 +59,7 @@
   function renderAvatarUI() {
     if (!AVATARS) return;
     if (el.btnMenuAvatar) el.btnMenuAvatar.innerHTML = AVATARS.svg(avatarId);
+    if (el.profBtnAv) el.profBtnAv.innerHTML = AVATARS.svg(avatarId);
     if (el.avatarGrid && el.avatarGrid.querySelectorAll) {
       el.avatarGrid.querySelectorAll('[data-avatar]').forEach(btn => {
         btn.classList.toggle('active', Number(btn.dataset.avatar) === avatarId);
@@ -87,10 +90,15 @@
     if (AVATARS) span.innerHTML = AVATARS.svg(id);
     return span;
   }
-  const fallbackNick = 'AGENT_' + String(1000 + Math.floor(Math.random() * 9000));
+  const genNick = avoid => NICKNAMES ? NICKNAMES.random(avoid) : 'NOMAD_' + String(1 + Math.floor(Math.random() * 99)).padStart(2, '0');
   let nick = '';
-  try { nick = localStorage.getItem(NICK_KEY) || localStorage.getItem(LEGACY_NICK_KEY) || ''; } catch (e) {}
-  if (!nick) nick = fallbackNick;
+  try {
+    nick = localStorage.getItem(NICK_KEY) || '';
+    if (!nick) {
+      for (const k of LEGACY_NICK_KEYS) { const v = localStorage.getItem(k); if (v) { nick = v; break; } }
+    }
+  } catch (e) {}
+  if (!nick) nick = genNick();
   try { localStorage.setItem(NICK_KEY, nick); } catch (e) {}
   el.nick.value = nick;
   if (el.profNick) el.profNick.value = nick;
@@ -109,12 +117,20 @@
   }
   function commitNick(raw) {
     const cleaned = sanitizeNickLive(raw).trim();
-    const n = cleaned || fallbackNick;
+    const n = cleaned || genNick();
     nick = n;
     if (el.nick && el.nick.value !== n) el.nick.value = n;
     if (el.profNick && el.profNick.value !== n) el.profNick.value = n;
     try { localStorage.setItem(NICK_KEY, n); } catch (e) {}
     return n;
+  }
+  function rerollNick() {
+    const fresh = genNick(nick);
+    nick = fresh;
+    if (el.nick) el.nick.value = fresh;
+    if (el.profNick) el.profNick.value = fresh;
+    try { localStorage.setItem(NICK_KEY, fresh); } catch (e) {}
+    return fresh;
   }
   const getNick = () => {
     const activeVal = profileOpen && el.profNick ? el.profNick.value : (el.nick ? el.nick.value : nick);
@@ -224,8 +240,8 @@
   }
 
   // ---- Game state ----
-  const S = { mode: 'menu', multi: false, awaiting: false, seed: 1, deck: null, cardIds: [], shownIds: [], ctxIdx: 0,
-    time: START_TIME, score: 0, streak: 0, mult: 1, ctx: null, prevCtx: null, ctxElapsed: 0, cardsInCtx: 0,
+  const S = { mode: 'menu', multi: false, awaiting: false, tutorial: false, seed: 1, deck: null, cardIds: [], shownIds: [], ctxIdx: 0,
+    time: START_TIME, score: 0, streak: 0, errStreak: 0, lockLeft: 0, mult: 1, ctx: null, prevCtx: null, ctxElapsed: 0, cardsInCtx: 0,
     shifting: false, shiftLeft: 0, cardLeft: 0, cardLimit: 3, mistakes: [],
     startLocal: 0, endLocal: 0, rankings: [], finalRankings: null, lastCd: 0 };
   let cur = null;
@@ -311,6 +327,18 @@
     if (cur) { cur.wrap.remove(); cur = null; }
   }
 
+  function setTutorial(on) {
+    S.tutorial = !!on;
+    if (el.tutTop) { el.tutTop.textContent = t('tutStep1'); el.tutTop.classList.toggle('hidden', !S.tutorial); }
+    if (el.tutBot) { el.tutBot.textContent = t('tutStep2'); el.tutBot.classList.toggle('hidden', !S.tutorial); }
+  }
+  function bannerCallout() {
+    if (!el.banner) return;
+    el.banner.classList.remove('callout');
+    void el.banner.offsetWidth;
+    el.banner.classList.add('callout');
+  }
+
   // ---- Run lifecycle ----
   function startRun(opts) {
     showProfile(false);
@@ -321,9 +349,11 @@
     // Multiplayer decks must be identical for everyone, so only solo runs inherit the cross-run cooldown.
     Object.assign(S, { multi: !!opts.multi, seed, deck: Deck.create(window.GAME_DATA, seed, opts.multi ? [] : Deck.getCarry()),
       shownIds: [], ctx: null, prevCtx: null, ctxIdx: 0,
-      time: opts.multi ? MP_DURATION / 1000 : START_TIME, score: 0, streak: 0, mult: 1, shifting: false, shiftLeft: 0,
+      time: opts.multi ? MP_DURATION / 1000 : START_TIME, score: 0, streak: 0, errStreak: 0, lockLeft: 0, mult: 1, shifting: false, shiftLeft: 0,
       mistakes: [], finalRankings: null, rankings: [], lastCd: 0, awaiting: false });
+    if (el.hint) el.hint.classList.remove('locked');
     setContext(0);
+    setTutorial(!S.multi && best === 0);
     rememberedRun = S.multi;
     drag.active = false;
     el.toast.classList.remove('show');
@@ -336,7 +366,7 @@
       S.mode = 'countdown'; el.cd.classList.remove('hidden');
     } else {
       S.mode = 'play'; el.cd.classList.add('hidden');
-      spawn(); sfx.start();
+      spawn(); bannerCallout(); sfx.start();
     }
     hud(true);
   }
@@ -344,7 +374,7 @@
   function themeFlash() {
     el.frame.classList.remove('flash'); void el.frame.offsetWidth; el.frame.classList.add('flash');
     el.app.classList.remove('hshake'); void el.app.offsetWidth; el.app.classList.add('hshake');
-    el.banner.classList.remove('glitch'); void el.banner.offsetWidth; el.banner.classList.add('glitch');
+    el.banner.classList.remove('glitch', 'callout'); void el.banner.offsetWidth; el.banner.classList.add('callout');
   }
   function startShift() {
     S.shifting = true; S.shiftLeft = SHIFT_DUR;
@@ -362,13 +392,14 @@
   }
 
   function sort(dir) {
-    if (S.mode !== 'play' || S.shifting || !cur) return;
+    if (S.mode !== 'play' || S.shifting || S.lockLeft > 0 || !cur) return;
+    if (S.tutorial) setTutorial(false);
     const c = cur; cur = null;
     const ok = (dir === 'right') === c.rule.accept;
     fly(c, dir, ok);
     S.cardsInCtx++;
     if (ok) {
-      S.score += 100 * S.mult; S.streak++;
+      S.score += 100 * S.mult; S.streak++; S.errStreak = 0;
       if (!S.multi) S.time += GOOD_BONUS;
       const nm = multOf(S.streak);
       if (nm !== S.mult) {
@@ -387,16 +418,23 @@
   }
 
   function mistake(c, tag) {
-    S.streak = 0; S.mult = 1;
+    S.streak = 0; S.mult = 1; S.errStreak++;
+    S.lockLeft = ERR_LOCK_S;
+    if (el.hint) el.hint.classList.add('locked');
     const ctxObj = CTX_BY_ID[c.ctxId];
     const verdict = c.rule.accept ? t('norm') : t('taboo');
     S.mistakes.push({
       ctxId: c.ctxId, itemId: c.item.id, accept: c.rule.accept,
       ctx: loc(ctxObj.label), title: loc(c.item.title), verdict, note: loc(c.rule.note)
     });
-    let pen = '';
-    if (S.multi) { S.score = Math.max(0, S.score - MP_PENALTY); pen = ' (-' + MP_PENALTY + ')'; }
-    else S.time -= BAD_PENALTY;
+    S.score = Math.max(0, S.score - SCORE_PENALTY);
+    let pen = ' (-' + SCORE_PENALTY;
+    if (!S.multi) {
+      const timePen = BAD_PENALTY + Math.min(S.errStreak - 1, 2) * ERR_ESCALATE;
+      S.time -= timePen;
+      pen += ', -' + timePen.toFixed(1) + 's';
+    }
+    pen += ')';
     sfx.error(); flashRed(); shake();
     toast((tag === 'SLOW' ? t('tooSlow') + ' ' : '') + loc(c.item.title) + ' = ' + loc(c.rule.note) + ' (' + verdict + ')' + pen);
     if (!S.multi && S.time <= 0) { S.time = 0; gameOver(); }
@@ -551,33 +589,42 @@
     if (S.mode === 'countdown') {
       const rem = S.startLocal - Date.now();
       if (rem <= 0) {
-        S.mode = 'play'; el.cd.classList.add('hidden'); spawn(); sfx.start();
+        S.mode = 'play'; el.cd.classList.add('hidden'); spawn(); bannerCallout(); sfx.start();
       } else {
         const n = Math.ceil(rem / 1000);
         if (n !== S.lastCd) { S.lastCd = n; el.cd.textContent = n; sfx.beep(false); }
       }
     } else if (S.mode === 'play') {
-      if (S.multi) {
-        S.time = (S.endLocal - Date.now()) / 1000;
-        if (S.time <= 0) { S.time = 0; gameOver(); }
-      } else {
-        S.time -= dt * (S.shifting ? SHIFT_SLOW : 1);
-        if (S.time <= 0) { S.time = 0; gameOver(); }
-      }
-      if (S.mode === 'play') {
-        if (S.shifting) { S.shiftLeft -= dt; if (S.shiftLeft <= 0) endShift(); }
-        else {
-          S.ctxElapsed += dt; S.cardLeft -= dt;
-          if (cur) {
-            const p = Math.max(0, S.cardLeft / S.cardLimit);
-            cur.bar.style.transform = 'scaleX(' + p + ')'; cur.bar.classList.toggle('warn', p < 0.3);
-          }
-          if (S.cardLeft <= 0 && cur) {
-            const c = cur; cur = null; fly(c, 'down', false); S.cardsInCtx++;
-            mistake(c, 'SLOW'); if (S.mode === 'play') { afterCard(); if (S.multi) markDirty(); }
-          } else if (S.mode === 'play' && !cur && S.ctxElapsed >= SHIFT_EVERY_S) startShift();
-        }
+      if (S.tutorial) {
+        if (cur) { cur.bar.style.transform = 'scaleX(1)'; cur.bar.classList.remove('warn'); }
         hud();
+      } else {
+        if (S.multi) {
+          S.time = (S.endLocal - Date.now()) / 1000;
+          if (S.time <= 0) { S.time = 0; gameOver(); }
+        } else {
+          S.time -= dt * (S.shifting ? SHIFT_SLOW : 1);
+          if (S.time <= 0) { S.time = 0; gameOver(); }
+        }
+        if (S.mode === 'play') {
+          if (S.lockLeft > 0) {
+            S.lockLeft = Math.max(0, S.lockLeft - dt);
+            if (S.lockLeft === 0 && el.hint) el.hint.classList.remove('locked');
+          }
+          if (S.shifting) { S.shiftLeft -= dt; if (S.shiftLeft <= 0) endShift(); }
+          else {
+            S.ctxElapsed += dt; S.cardLeft -= dt;
+            if (cur) {
+              const p = Math.max(0, S.cardLeft / S.cardLimit);
+              cur.bar.style.transform = 'scaleX(' + p + ')'; cur.bar.classList.toggle('warn', p < 0.3);
+            }
+            if (S.cardLeft <= 0 && cur) {
+              const c = cur; cur = null; fly(c, 'down', false); S.cardsInCtx++;
+              mistake(c, 'SLOW'); if (S.mode === 'play') { afterCard(); if (S.multi) markDirty(); }
+            } else if (S.mode === 'play' && !cur && S.ctxElapsed >= SHIFT_EVERY_S) startShift();
+          }
+          hud();
+        }
       }
     } else if (S.mode === 'lobby') updateLobbyCountdown();
 
@@ -627,6 +674,7 @@
 
   function toMenu(msg) {
     clearTimeout(finalizeTimer); clearCards();
+    setTutorial(false);
     Net.close();
     S.mode = 'menu'; S.multi = false; S.awaiting = false; Net.room = null;
     el.pbrow.classList.remove('hidden'); el.lb.classList.add('hidden'); el.cd.classList.add('hidden');
@@ -778,7 +826,10 @@
     if (el.controlsHint) el.controlsHint.textContent = t('controlsHint');
     if (el.hintL) el.hintL.innerHTML = '← ' + t('taboo') + '<kbd>A</kbd>';
     if (el.hintR) el.hintR.innerHTML = '<kbd>D</kbd>' + t('norm') + ' →';
-    if (el.btnProfile) el.btnProfile.textContent = t('profileBtn');
+    if (el.profBtnLbl) el.profBtnLbl.textContent = t('profileBtn');
+    else if (el.btnProfile) el.btnProfile.textContent = t('profileBtn');
+    if (el.tutTop) el.tutTop.textContent = t('tutStep1');
+    if (el.tutBot) el.tutBot.textContent = t('tutStep2');
     if (el.recapTitle) el.recapTitle.textContent = t('mistakeRecap');
     updateProfileControls();
     applyTheme(S.ctx);
@@ -816,7 +867,7 @@
       else if (S.multi && S.mode === 'over' && !el.retry.disabled) el.retry.click();
       return;
     }
-    if (S.mode !== 'play') return;
+    if (S.mode !== 'play' || S.lockLeft > 0) return;
     if (k === 'ArrowLeft' || k === 'a' || k === 'A') { e.preventDefault(); flashActionBtn('left'); sort('left'); }
     else if (k === 'ArrowRight' || k === 'd' || k === 'D') { e.preventDefault(); flashActionBtn('right'); sort('right'); }
   });
@@ -830,7 +881,7 @@
     if (!btn) return;
     const fire = e => {
       e.preventDefault();
-      if (S.mode !== 'play') return;
+      if (S.mode !== 'play' || S.lockLeft > 0) return;
       audio();
       flashActionBtn(dir);
       sort(dir);
@@ -842,7 +893,7 @@
   bindActionBtn(el.hintR, 'right');
   function tint(x) { el.stage.classList.toggle('tintL', x < -20); el.stage.classList.toggle('tintR', x > 20); }
   el.stage.addEventListener('pointerdown', e => {
-    if (S.mode !== 'play' || drag.active) return;
+    if (S.mode !== 'play' || S.lockLeft > 0 || drag.active) return;
     audio();
     drag = { active: true, id: e.pointerId, sx: e.clientX, x: 0, moved: false };
     el.stage.setPointerCapture(e.pointerId);
@@ -872,6 +923,8 @@
     el.profNick.addEventListener('input', () => onNickInput(el.profNick));
     el.profNick.addEventListener('blur', () => commitNick(el.profNick.value));
   }
+  if (el.btnRerollMenu) el.btnRerollMenu.addEventListener('click', () => { audio(); rerollNick(); });
+  if (el.btnRerollProf) el.btnRerollProf.addEventListener('click', () => { audio(); rerollNick(); });
   if (el.btnProfile) el.btnProfile.addEventListener('click', () => showProfile(true));
   if (el.btnMenuAvatar) el.btnMenuAvatar.addEventListener('click', () => showProfile(true));
   if (el.avatarGrid) {
@@ -927,5 +980,5 @@
   applyI18n();
   toMenu('');
   requestAnimationFrame(frame);
-  window.__cs = { S, startRun, sort, Deck, I18N, AVATARS, setLang, setMuted, setAvatar, showProfile, showGlobalLb, onNickInput, commitNick, playerId }; // debug hook
+  window.__cs = { S, startRun, sort, Deck, I18N, AVATARS, NICKNAMES, setLang, setMuted, setAvatar, rerollNick, showProfile, showGlobalLb, onNickInput, commitNick, playerId }; // debug hook
 })();

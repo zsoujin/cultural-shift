@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   const LANGS = ['en', 'ru', 'kk'];
-  const KEYS = { lang: 'cs_lang', nick: 'cs_nickname', muted: 'cs_muted' };
+  const KEYS = { lang: 'cs_lang', nick: 'taboo_nickname', muted: 'cs_muted' };
 
   const DICT = {
     en: {
@@ -14,7 +14,8 @@
       createRoom: 'CREATE ROOM', codePlaceholder: 'CODE', join: 'JOIN',
       menuBlurb: 'Sort each gesture into <b style="color:#00E676">NORM</b> (right) or <b style="color:#FF1744">TABOO</b> (left) for the active culture. The rule changes mid-run.',
       controlsHint: '← / A TABOO · → / D NORM · SPACE RETRY · SWIPE OR TAP SIDES',
-      profileBtn: '⚙ PROFILE', profileTitle: 'PROFILE & SETTINGS', avatar: 'AVATAR',
+      profileBtn: '🌐 EN · PROFILE', profileTitle: 'PROFILE & SETTINGS', avatar: 'AVATAR',
+      tutStep1: '1. CHECK ACTIVE CULTURE ↑', tutStep2: '2. TAP / SWIPE: TABOO OR NORM',
       language: 'LANGUAGE', audio: 'AUDIO', soundOn: 'SOUND: ON', soundOff: 'SOUND: MUTED', close: 'DONE',
       privateRoom: 'PRIVATE ROOM · SHARE THE CODE', publicMatchmaking: 'PUBLIC MATCHMAKING',
       publicLobby: 'PUBLIC LOBBY', roomPrefix: 'ROOM:', copyCode: 'COPY CODE', copied: 'COPIED!',
@@ -42,7 +43,8 @@
       createRoom: 'СОЗДАТЬ КОМНАТУ', codePlaceholder: 'КОД', join: 'ВОЙТИ',
       menuBlurb: 'Сортируйте жесты: <b style="color:#00E676">НОРМА</b> (вправо) или <b style="color:#FF1744">ТАБУ</b> (влево) для текущей культуры. Правила меняются на ходу.',
       controlsHint: '← / A ТАБУ · → / D НОРМА · ПРОБЕЛ РЕСТАРТ · СВАЙП ИЛИ ТАП',
-      profileBtn: '⚙ ПРОФИЛЬ', profileTitle: 'ПРОФИЛЬ И НАСТРОЙКИ', avatar: 'АВАТАР',
+      profileBtn: '🌐 РУС · ПРОФИЛЬ', profileTitle: 'ПРОФИЛЬ И НАСТРОЙКИ', avatar: 'АВАТАР',
+      tutStep1: '1. СМОТРИТЕ ТЕКУЩУЮ КУЛЬТУРУ ↑', tutStep2: '2. НАЖМИТЕ / СВАЙПНИТЕ: ТАБУ ИЛИ НОРМА',
       language: 'ЯЗЫК', audio: 'ЗВУК', soundOn: 'ЗВУК: ВКЛ', soundOff: 'ЗВУК: ВЫКЛ', close: 'ГОТОВО',
       privateRoom: 'ПРИВАТНАЯ КОМНАТА · ПОДЕЛИТЕСЬ КОДОМ', publicMatchmaking: 'ПУБЛИЧНЫЙ ПОДБОР',
       publicLobby: 'ПУБЛИЧНОЕ ЛОББИ', roomPrefix: 'КОМНАТА:', copyCode: 'КОПИРОВАТЬ КОД', copied: 'СКОПИРОВАНО!',
@@ -70,7 +72,8 @@
       createRoom: 'БӨЛМЕ АШУ', codePlaceholder: 'КОД', join: 'КІРУ',
       menuBlurb: 'Әр ишаратты белсенді мәдениетке сай <b style="color:#00E676">ҚАЛЫП</b> (оңға) не <b style="color:#FF1744">ТЫЙЫМ</b> (солға) деп сұрыптаңыз. Ереже ойын барысында ауысады.',
       controlsHint: '← / A ТЫЙЫМ · → / D ҚАЛЫП · БОС ОРЫН ҚАЙТАЛАУ · СЫРҒЫТУ НЕ ТҮРТУ',
-      profileBtn: '⚙ ПРОФИЛЬ', profileTitle: 'ПРОФИЛЬ ЖӘНЕ БАПТАУЛАР', avatar: 'АВАТАР',
+      profileBtn: '🌐 ҚАЗ · ПРОФИЛЬ', profileTitle: 'ПРОФИЛЬ ЖӘНЕ БАПТАУЛАР', avatar: 'АВАТАР',
+      tutStep1: '1. БЕЛСЕНДІ МӘДЕНИЕТТІ ҚАРАҢЫЗ ↑', tutStep2: '2. БАСЫҢЫЗ / СЫРҒЫТЫҢЫЗ: ТЫЙЫМ НЕ ҚАЛЫП',
       language: 'ТІЛ', audio: 'ДЫБЫС', soundOn: 'ДЫБЫС: ҚОСУЛЫ', soundOff: 'ДЫБЫС: ӨШІРУЛІ', close: 'ДАЙЫН',
       privateRoom: 'ЖЕКЕ БӨЛМЕ · КОДПЕН БӨЛІСІҢІЗ', publicMatchmaking: 'АШЫҚ ІРІКТЕУ',
       publicLobby: 'АШЫҚ ЛОББИ', roomPrefix: 'БӨЛМЕ:', copyCode: 'КОДТЫ КӨШІРУ', copied: 'КӨШІРІЛДІ!',

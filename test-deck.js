@@ -178,6 +178,26 @@ let slowImm = 0;
 for (let s = 1; s <= 100; s++) { const { shown } = runDeck(s * 7, [], () => 6); shown.forEach((c, i) => { if (i && shown[i - 1].id === c.id) slowImm++; }); }
 check(slowImm === 0, 'slow pace: still no back-to-back repeats');
 
+// Strict 50/50 polarity balance & max 3 consecutive identical answers within a context
+let normCount = 0, totalPol = 0, maxRun = 0;
+for (let s = 1; s <= 400; s++) {
+  const d = Deck.create(data, s * 104729, []);
+  for (let k = 0; k < NCTX; k++) {
+    const r = rulesOf(d.ctx(k)), seq = d.cards(k);
+    let run = 0, prev = null;
+    for (const id of seq) {
+      const a = r[id].accept;
+      totalPol++; if (a) normCount++;
+      run = (a === prev) ? run + 1 : 1; prev = a;
+      if (run > maxRun) maxRun = run;
+    }
+  }
+}
+const normPct = (100 * normCount / totalPol).toFixed(1);
+console.log(`info: polarity balance across ${totalPol} cards: ${normPct}% NORM / ${(100 - normPct).toFixed(1)}% TABOO; max run=${maxRun}`);
+check(normCount / totalPol >= 0.46 && normCount / totalPol <= 0.54, `strict ~50/50 polarity balance (${normPct}% NORM)`);
+check(maxRun <= 3, `consecutive identical answers capped at <= 3 (max observed: ${maxRun})`);
+
 // card pool exhaustion never forces a fallback in normal data
 console.log(failures ? `\n${failures} CHECK(S) FAILED` : '\nALL CHECKS PASSED');
 process.exit(failures ? 1 : 0);

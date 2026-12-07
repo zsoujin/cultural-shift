@@ -38,9 +38,9 @@ global.performance = { now: () => now };
 const realNow = Date.now; let fakeDate = realNow();
 Date.now = () => fakeDate;
 
-require('./public/data.js'); require('./public/icons.js'); require('./public/avatars.js'); require('./public/deck.js'); require('./public/i18n.js');
+require('./public/data.js'); require('./public/icons.js'); require('./public/avatars.js'); require('./public/nicknames.js'); require('./public/deck.js'); require('./public/i18n.js');
 require('./public/app.js');
-const { S, startRun, sort, Deck, I18N, AVATARS, setLang, setMuted, setAvatar, onNickInput, commitNick } = window.__cs;
+const { S, startRun, sort, Deck, I18N, AVATARS, NICKNAMES, setLang, setMuted, setAvatar, rerollNick, onNickInput, commitNick } = window.__cs;
 const data = window.GAME_DATA;
 
 let failures = 0;
@@ -50,12 +50,17 @@ const tick = (sec) => { for (let t = 0; t < sec; t += 1 / 60) { now += 1000 / 60
 // Auto-detect from navigator.language ('kk-KZ' -> 'kk') and persist to cs_lang
 check(I18N.getLang() === 'kk' && lsMap.get('cs_lang') === 'kk', 'auto-detected kk from navigator.language and saved to cs_lang');
 check(document.documentElement.lang === 'kk', 'document.documentElement.lang updated to kk');
-check(lsMap.has('cs_nickname'), 'default nickname persisted under cs_nickname');
+check(lsMap.has('taboo_nickname') && /^[A-Z]+_\d{2}$/.test(lsMap.get('taboo_nickname')), 'curated random nickname persisted under taboo_nickname');
+check(NICKNAMES.LIST.length >= 40 && NICKNAMES.LIST.every(n => n.length <= 9), '40+ curated nicknames all fit within 12-char limit with _NN suffix');
+const beforeReroll = els.get('nick').value;
+const afterReroll = rerollNick();
+check(afterReroll !== beforeReroll && els.get('nick').value === afterReroll && els.get('profNick').value === afterReroll && lsMap.get('taboo_nickname') === afterReroll,
+  'rerollNick generates a fresh handle, syncs both inputs, and saves to taboo_nickname');
 
 // Switch to ru and verify instant persistence & UI update
 setLang('ru');
 check(I18N.getLang() === 'ru' && lsMap.get('cs_lang') === 'ru', 'language switch persists under cs_lang');
-check(els.get('btnProfile').textContent === '⚙ ПРОФИЛЬ', 'UI updates immediately on language switch');
+check(els.get('profBtnLbl').textContent === '🌐 РУС · ПРОФИЛЬ', 'combined language/profile button updates immediately on language switch');
 
 // Mute persistence
 setMuted(true);
@@ -74,6 +79,17 @@ const ruCards = [S.deck.cards(0).join(), S.deck.cards(1).join(), S.deck.cards(2)
 check(kkCtx.join() === ruCtx.join() && kkCards.join() === ruCards.join(), 'kk and ru clients with same seed receive identical context & item IDs');
 
 setLang('en');
+// First-card interactive tutorial test (when best === 0)
+startRun({ multi: false, seed: 24680 });
+check(S.tutorial === true, 'first solo run with best === 0 activates first-card tutorial');
+tick(2.0);
+check(S.time === 30 && S.cardLeft === S.cardLimit, 'countdown timer and card bar stay frozen during first-card tutorial');
+const tutFirstId = S.cardIds[0];
+sort(data.rules[S.ctx.id][tutFirstId].accept ? 'right' : 'left');
+check(S.tutorial === false, 'first swipe immediately dismisses tutorial');
+tick(1.0);
+check(S.time < 30.3 && S.cardLeft < S.cardLimit, 'timers start running seamlessly after first swipe');
+
 function playRun(accuracy) {
   startRun({ multi: false, seed: 987654 });
   let shifts = 0, lastCtx = S.ctxIdx, guard = 0, shown = 0;
@@ -92,11 +108,12 @@ function playRun(accuracy) {
   return { shifts, shown, seen };
 }
 
+const carry0 = Deck.getCarry().concat(S.shownIds).slice(-Deck.CARRY_LEN);
 const perfect = playRun(1.0);
 check(S.mode === 'play' || S.mode === 'over', 'solo run plays without exceptions');
 check(perfect.shifts >= 2, 'context shifts occur during a run (' + perfect.shifts + ')');
 check(S.mistakes.length === 0, 'perfect play records no mistakes');
-const d = Deck.create(data, 987654, []);
+const d = Deck.create(data, 987654, carry0);
 check(S.shownIds.slice(0, 5).join() === d.cards(0).slice(0, 5).join(), 'client shows exactly the seeded deck order');
 check(new Set(S.shownIds.slice(0, 12)).size === 12, 'first 12 cards are all distinct');
 
@@ -113,7 +130,7 @@ els.get('nick').value = '';
 onNickInput(els.get('nick'));
 check(els.get('nick').value === '' && els.get('profNick').value === '', 'clearing nickname allows empty input while typing without forcing fallback');
 commitNick(els.get('nick').value);
-check(/^AGENT_\d{4}$/.test(els.get('nick').value) && els.get('profNick').value === els.get('nick').value, 'blur/commit restores AGENT_XXXX fallback and syncs both inputs');
+check(/^[A-Z]+_\d{2}$/.test(els.get('nick').value) && els.get('profNick').value === els.get('nick').value, 'blur/commit generates curated NAME_NN fallback and syncs both inputs');
 
 // Final card (12th card, index 11) + SHIFT_EVERY_S mid-card regression test
 startRun({ multi: false, seed: 424242 });
@@ -128,8 +145,9 @@ for (let i = 0; i < batch.length; i++) {
 }
 check(scored12 === batch.length && S.ctxIdx === 1 && S.shifting, 'all 12 cards including final card (index 11) are playable and scored before shifting');
 
-// Reaching SHIFT_EVERY_S mid-card does not yank active card away until sorted
+// Once best > 0 (after earlier runs), tutorial must NOT activate
 startRun({ multi: false, seed: 13579 });
+check(S.tutorial === false, 'subsequent solo run with best > 0 skips tutorial freeze');
 S.ctxElapsed = 10.5;
 tick(0.05);
 check(S.ctxIdx === 0 && !S.shifting, 'crossing SHIFT_EVERY_S mid-card does not cut off active card input window');
@@ -137,6 +155,53 @@ const activeId = S.cardIds[0];
 const scoreBefore = S.score;
 sort(data.rules[S.ctx.id][activeId].accept ? 'right' : 'left');
 check(S.score > scoreBefore && S.ctxIdx === 1 && S.shifting, 'active card is scored first, then Context Shift triggers immediately after');
+
+// Solo mistake economy: -150 score, escalating time penalties (-3s -> -5s -> -7s), and 350ms lockout
+startRun({ multi: false, seed: 808080 });
+// Get 2 correct first (+200 score)
+for (let i = 0; i < 2; i++) {
+  const id = S.cardIds[S.cardsInCtx];
+  sort(data.rules[S.ctx.id][id].accept ? 'right' : 'left');
+}
+check(S.score === 200, '2 correct sorts yield 200 points');
+// Mistake 1: -150 score -> 50, -3.0s time, 350ms lockout
+const tBefore1 = S.time;
+const m1Id = S.cardIds[S.cardsInCtx];
+sort(data.rules[S.ctx.id][m1Id].accept ? 'left' : 'right');
+check(S.score === 50 && Math.abs((tBefore1 - S.time) - 3.0) < 0.05 && Math.abs(S.lockLeft - 0.35) < 0.01,
+  '1st solo mistake deducts -150 score, -3.0s time, and activates 350ms lockout');
+// Input during lockout is ignored
+const cardsBeforeLock = S.cardsInCtx;
+sort('right');
+check(S.cardsInCtx === cardsBeforeLock, 'inputs are ignored during 350ms error lockout');
+// Wait out lockout, then Mistake 2: -150 clamped to 0, -5.0s time
+tick(0.4);
+check(S.lockLeft === 0, 'lockout clears after 350ms');
+const tBefore2 = S.time;
+const m2Id = S.cardIds[S.cardsInCtx];
+sort(data.rules[S.ctx.id][m2Id].accept ? 'left' : 'right');
+check(S.score === 0 && Math.abs((tBefore2 - S.time) - 5.0) < 0.1,
+  '2nd consecutive mistake clamps score at 0 and escalates time penalty to -5.0s');
+// Wait out lockout, then Mistake 3: -7.0s time
+tick(0.4);
+const tBefore3 = S.time;
+const m3Id = S.cardIds[S.cardsInCtx];
+sort(data.rules[S.ctx.id][m3Id].accept ? 'left' : 'right');
+check(Math.abs((tBefore3 - S.time) - 7.0) < 0.1,
+  '3rd consecutive mistake escalates time penalty to -7.0s');
+
+// Anti-spam simulation: blind single-button spamming across 10 seeds stays low/zero
+let maxSpamScore = 0;
+for (let s = 1; s <= 10; s++) {
+  startRun({ multi: false, seed: s * 5557 });
+  let guard = 0;
+  while (S.mode === 'play' && guard++ < 2000) {
+    sort('right'); // spam NORM every frame
+    tick(0.05);
+  }
+  if (S.score > maxSpamScore) maxSpamScore = S.score;
+}
+check(maxSpamScore <= 400, `blind single-button spam cannot farm points (max across 10 runs: ${maxSpamScore})`);
 
 // Avatar persistence & 12-avatar library checks
 check(AVATARS && AVATARS.COUNT === 12, '12 geometric SVG avatars defined');

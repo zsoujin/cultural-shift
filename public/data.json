@@ -4,90 +4,90 @@
       "id": "jp_dining",
       "color": "#FF1744",
       "label": {
-        "en": "JAPAN // DINING",
-        "ru": "ЯПОНИЯ // ЗАСТОЛЬЕ",
-        "kk": "ЖАПОНИЯ // ДАСТАРҚАН"
+        "en": "🇯🇵 JAPAN // DINING",
+        "ru": "🇯🇵 ЯПОНИЯ // ЗАСТОЛЬЕ",
+        "kk": "🇯🇵 ЖАПОНИЯ // ДАСТАРҚАН"
       }
     },
     {
       "id": "us_business",
       "color": "#2979FF",
       "label": {
-        "en": "USA // BUSINESS",
-        "ru": "США // БИЗНЕС",
-        "kk": "АҚШ // БИЗНЕС"
+        "en": "🇺🇸 USA // BUSINESS",
+        "ru": "🇺🇸 США // БИЗНЕС",
+        "kk": "🇺🇸 АҚШ // БИЗНЕС"
       }
     },
     {
       "id": "in_social",
       "color": "#FF9800",
       "label": {
-        "en": "INDIA // SOCIAL",
-        "ru": "ИНДИЯ // ОБЩЕНИЕ",
-        "kk": "ҮНДІСТАН // ҚАРЫМ-ҚАТЫНАС"
+        "en": "🇮🇳 INDIA // IN GUESTS",
+        "ru": "🇮🇳 ИНДИЯ // В ГОСТЯХ",
+        "kk": "🇮🇳 ҮНДІСТАН // ҚОНАҚТА"
       }
     },
     {
       "id": "cn_hospitality",
       "color": "#D50000",
       "label": {
-        "en": "CHINA // HOSPITALITY",
-        "ru": "КИТАЙ // ГОСТЕПРИИМСТВО",
-        "kk": "ҚЫТАЙ // ҚОНАҚЖАЙЛЫЛЫҚ"
+        "en": "🇨🇳 CHINA // HOSPITALITY",
+        "ru": "🇨🇳 КИТАЙ // В ГОСТЯХ",
+        "kk": "🇨🇳 ҚЫТАЙ // ҚОНАҚТА"
       }
     },
     {
       "id": "me_social",
       "color": "#00BFA5",
       "label": {
-        "en": "MIDDLE EAST // SOCIAL",
-        "ru": "БЛИЖНИЙ ВОСТОК // ОБЩЕНИЕ",
-        "kk": "ТАЯУ ШЫҒЫС // ҚАРЫМ-ҚАТЫНАС"
+        "en": "🇦🇪 MIDDLE EAST // IN GUESTS",
+        "ru": "🇦🇪 БЛИЖНИЙ ВОСТОК // В ГОСТЯХ",
+        "kk": "🇦🇪 ТАЯУ ШЫҒЫС // ҚОНАҚТА"
       }
     },
     {
       "id": "de_business",
       "color": "#FFD600",
       "label": {
-        "en": "GERMANY // BUSINESS",
-        "ru": "ГЕРМАНИЯ // БИЗНЕС",
-        "kk": "ГЕРМАНИЯ // БИЗНЕС"
+        "en": "🇩🇪 GERMANY // BUSINESS",
+        "ru": "🇩🇪 ГЕРМАНИЯ // БИЗНЕС",
+        "kk": "🇩🇪 ГЕРМАНИЯ // БИЗНЕС"
       }
     },
     {
       "id": "it_dining",
       "color": "#00E676",
       "label": {
-        "en": "ITALY // DINING",
-        "ru": "ИТАЛИЯ // ЗАСТОЛЬЕ",
-        "kk": "ИТАЛИЯ // ДАСТАРҚАН"
+        "en": "🇮🇹 ITALY // DINING",
+        "ru": "🇮🇹 ИТАЛИЯ // ЗАСТОЛЬЕ",
+        "kk": "🇮🇹 ИТАЛИЯ // ДАСТАРҚАН"
       }
     },
     {
       "id": "kr_hierarchy",
       "color": "#651FFF",
       "label": {
-        "en": "KOREA // HIERARCHY",
-        "ru": "КОРЕЯ // ИЕРАРХИЯ",
-        "kk": "КОРЕЯ // ИЕРАРХИЯ"
+        "en": "🇰🇷 KOREA // WITH ELDERS",
+        "ru": "🇰🇷 КОРЕЯ // СО СТАРШИМИ",
+        "kk": "🇰🇷 КОРЕЯ // ҮЛКЕНДЕРМЕН"
       }
     },
     {
       "id": "br_social",
       "color": "#00B0FF",
       "label": {
-        "en": "BRAZIL // SOCIAL",
-        "ru": "БРАЗИЛИЯ // ОБЩЕНИЕ",
-        "kk": "БРАЗИЛИЯ // ҚАРЫМ-ҚАТЫНАС"
+        "en": "🇧🇷 BRAZIL // SOCIAL",
+        "ru": "🇧🇷 БРАЗИЛИЯ // В КОМПАНИИ",
+        "kk": "🇧🇷 БРАЗИЛИЯ // ДОСТАРМЕН"
       }
     },
     {
       "id": "ca_hospitality",
       "color": "#FF6D00",
       "label": {
-        "en": "CENTRAL ASIA // HOSPITALITY",
-        "ru": "ЦЕНТР. АЗИЯ // ГОСТЕПРИИМСТВО",
-        "kk": "ОРТАЛЫҚ АЗИЯ // ҚОНАҚЖАЙЛЫЛЫҚ"
+        "en": "🇰🇿 CENTRAL ASIA // HOSPITALITY",
+        "ru": "🇰🇿 ЦЕНТР. АЗИЯ // В ГОСТЯХ",
+        "kk": "🇰🇿 ОРТАЛЫҚ АЗИЯ // ҚОНАҚТА"
       }
     }
   ],
@@ -3945,6 +3945,14 @@
       }
     },
     "br_social": {
+      "slurping_noodles": {
+        "accept": false,
+        "note": {
+          "en": "Seen as noisy, poor table manners",
+          "ru": "Считается дурным тоном",
+          "kk": "Шулы, әдепсіз қылық саналады"
+        }
+      },
       "direct_eye_contact": {
         "accept": true,
         "note": {
@@ -3969,6 +3977,14 @@
           "kk": "Қонаққа сәл кешігу қалыпты"
         }
       },
+      "blowing_nose": {
+        "accept": false,
+        "note": {
+          "en": "Rude at the table; step away",
+          "ru": "За столом грубо; лучше отойти",
+          "kk": "Дастарқанда дөрекі; сыртқа шығыңыз"
+        }
+      },
       "thumbs_up": {
         "accept": true,
         "note": {
@@ -3983,6 +3999,14 @@
           "en": "Vulgar gesture in Brazil",
           "ru": "Вульгарный жест в Бразилии",
           "kk": "Бразилияда дөрекі ишарат саналады"
+        }
+      },
+      "pointing_finger": {
+        "accept": false,
+        "note": {
+          "en": "Rude toward people; use an open palm",
+          "ru": "Грубо; указывайте открытой ладонью",
+          "kk": "Дөрекі; ашық алақанмен көрсетіңіз"
         }
       },
       "left_hand": {
@@ -4137,6 +4161,22 @@
           "kk": "Сөз қосу қызығушылықты көрсетеді"
         }
       },
+      "saying_no": {
+        "accept": false,
+        "note": {
+          "en": "A flat 'no' is avoided",
+          "ru": "Прямого «нет» избегают",
+          "kk": "Тікелей «жоқ» деуден қашады"
+        }
+      },
+      "boasting": {
+        "accept": false,
+        "note": {
+          "en": "Modesty is valued",
+          "ru": "Ценится скромность",
+          "kk": "Қарапайымдылық бағаланады"
+        }
+      },
       "unannounced_visit": {
         "accept": true,
         "note": {
@@ -4153,12 +4193,28 @@
           "kk": "Қалыпты, әдепті сәлемдесу"
         }
       },
+      "chrysanthemums": {
+        "accept": false,
+        "note": {
+          "en": "Flowers for funerals and graves",
+          "ru": "Цветы для похорон и кладбищ",
+          "kk": "Жаназа мен зиратқа арналған гүл"
+        }
+      },
       "white_funeral": {
         "accept": false,
         "note": {
           "en": "Black is the mourning color",
           "ru": "Чёрный — цвет траура",
           "kk": "Қара — қайғы-қасірет түсі"
+        }
+      },
+      "leaving_after_meal": {
+        "accept": false,
+        "note": {
+          "en": "Linger for coffee or tea afterwards",
+          "ru": "После еды задержитесь на кофе или чай",
+          "kk": "Астан соң кофе не шайға бөгеліңіз"
         }
       },
       "self_pour": {
@@ -4183,6 +4239,30 @@
           "en": "Close distance signals warmth",
           "ru": "Близкая дистанция — знак тепла",
           "kk": "Жақын тұру жылылықты білдіреді"
+        }
+      },
+      "open_disagreement": {
+        "accept": false,
+        "note": {
+          "en": "Avoid open disagreement; save face",
+          "ru": "Избегайте споров, берегите лицо",
+          "kk": "Ашық даудан қашып, бедел сақтаңыз"
+        }
+      },
+      "empty_handed": {
+        "accept": false,
+        "note": {
+          "en": "Bring flowers or a small gift",
+          "ru": "Принесите цветы или небольшой подарок",
+          "kk": "Гүл не шағын сыйлық апарыңыз"
+        }
+      },
+      "hands_under_table": {
+        "accept": false,
+        "note": {
+          "en": "Keep hands visible above the table",
+          "ru": "Держите руки на виду, на столе",
+          "kk": "Қолды үстел үстінде, көрінетін жерде ұстаңыз"
         }
       }
     },
