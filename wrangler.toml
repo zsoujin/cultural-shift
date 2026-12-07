@@ -1,0 +1,26 @@
+name = "taboo"
+main = "src/worker.js"
+compatibility_date = "2025-01-01"
+
+routes = [
+  { pattern = "taboo.soujin.me", custom_domain = true }
+]
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "taboo-db"
+database_id = "689ae9b7-0be9-4e80-a5b9-262dd6c42104"
+
+[durable_objects]
+bindings = [
+  { name = "GAME_ROOM", class_name = "GameRoom" },
+  { name = "MATCHMAKER", class_name = "Matchmaker" }
+]
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["GameRoom", "Matchmaker"]

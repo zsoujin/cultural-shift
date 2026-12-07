@@ -38,9 +38,9 @@ global.performance = { now: () => now };
 const realNow = Date.now; let fakeDate = realNow();
 Date.now = () => fakeDate;
 
-require('./data.js'); require('./icons.js'); require('./deck.js'); require('./i18n.js');
-require('./game.js');
-const { S, startRun, sort, Deck, I18N, setLang, setMuted } = window.__cs;
+require('./public/data.js'); require('./public/icons.js'); require('./public/deck.js'); require('./public/i18n.js');
+require('./public/app.js');
+const { S, startRun, sort, Deck, I18N, setLang, setMuted, onNickInput, commitNick } = window.__cs;
 const data = window.GAME_DATA;
 
 let failures = 0;
@@ -108,5 +108,35 @@ startRun({ multi: false, seed: 1111 });
 const first = Deck.create(data, 1111, carryBefore).cards(0);
 check(S.cardIds.join() === first.join(), 'next solo run deck is built with the carry-over cooldown');
 check(!S.cardIds.slice(0, 10).some(id => carryBefore.includes(id)), 'previous run\'s last cards do not open the next run');
+// Nickname clearing & fallback regression test
+els.get('nick').value = '';
+onNickInput(els.get('nick'));
+check(els.get('nick').value === '' && els.get('profNick').value === '', 'clearing nickname allows empty input while typing without forcing fallback');
+commitNick(els.get('nick').value);
+check(/^AGENT_\d{4}$/.test(els.get('nick').value) && els.get('profNick').value === els.get('nick').value, 'blur/commit restores AGENT_XXXX fallback and syncs both inputs');
+
+// Final card (12th card, index 11) + SHIFT_EVERY_S mid-card regression test
+startRun({ multi: false, seed: 424242 });
+const batch = S.cardIds.slice();
+let scored12 = 0;
+for (let i = 0; i < batch.length; i++) {
+  check(S.ctxIdx === 0 && !S.shifting, 'still in context 0 before sorting card #' + (i + 1));
+  const id = batch[i];
+  const prevScore = S.score;
+  sort(data.rules[S.ctx.id][id].accept ? 'right' : 'left');
+  if (S.score > prevScore) scored12++;
+}
+check(scored12 === batch.length && S.ctxIdx === 1 && S.shifting, 'all 12 cards including final card (index 11) are playable and scored before shifting');
+
+// Reaching SHIFT_EVERY_S mid-card does not yank active card away until sorted
+startRun({ multi: false, seed: 13579 });
+S.ctxElapsed = 10.5;
+tick(0.05);
+check(S.ctxIdx === 0 && !S.shifting, 'crossing SHIFT_EVERY_S mid-card does not cut off active card input window');
+const activeId = S.cardIds[0];
+const scoreBefore = S.score;
+sort(data.rules[S.ctx.id][activeId].accept ? 'right' : 'left');
+check(S.score > scoreBefore && S.ctxIdx === 1 && S.shifting, 'active card is scored first, then Context Shift triggers immediately after');
+
 console.log(failures ? failures + ' FAILED' : 'GAME SMOKE TEST PASSED');
 process.exit(failures ? 1 : 0);

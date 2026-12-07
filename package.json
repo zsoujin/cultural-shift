@@ -1,13 +1,18 @@
 {
-  "name": "cultural-shift",
-  "version": "2.0.0",
-  "description": "Cultural Shift - arcade cultural sorter with real-time multiplayer",
-  "main": "server.js",
+  "name": "taboo",
+  "version": "3.0.0",
+  "description": "TABOO (taboo.soujin.me) - Cultural Shift on Cloudflare Workers, D1, and Durable Objects",
+  "private": true,
   "scripts": {
-    "start": "node server.js",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
     "build:data": "node scripts/build-data.js",
-    "test": "node test-deck.js && node test-game.js && node test-server.js"
+    "test": "node test-deck.js && node test-game.js && node test-worker.js"
   },
-  "engines": { "node": ">=18" },
-  "dependencies": { "ws": "^8.18.0" }
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "wrangler": "^3.114.0"
+  }
 }

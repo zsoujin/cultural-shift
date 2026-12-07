@@ -31,7 +31,8 @@
       connectionLost: 'CONNECTION LOST — TRY AGAIN OR PLAY SOLO',
       enterCode: 'ENTER A 4-CHARACTER CODE', offline: 'OFFLINE', error: 'ERROR',
       err_room_not_found: 'ROOM NOT FOUND', err_match_in_progress: 'MATCH ALREADY IN PROGRESS',
-      err_room_full: 'ROOM IS FULL', err_only_host: 'ONLY THE HOST CAN START', err_not_in_room: 'NOT IN A ROOM'
+      err_room_full: 'ROOM IS FULL', err_only_host: 'ONLY THE HOST CAN START', err_not_in_room: 'NOT IN A ROOM',
+      globalTop: 'GLOBAL TOP 15', loading: 'LOADING...', noScoresYet: 'NO SCORES YET'
     },
     ru: {
       score: 'СЧЕТ', best: 'РЕКОРД', personalBest: 'ЛИЧНЫЙ РЕКОРД',
@@ -58,7 +59,8 @@
       connectionLost: 'СВЯЗЬ ПОТЕРЯНА — ПОПРОБУЙТЕ СНОВА',
       enterCode: 'ВВЕДИТЕ 4-ЗНАЧНЫЙ КОД', offline: 'ОФЛАЙН', error: 'ОШИБКА',
       err_room_not_found: 'КОМНАТА НЕ НАЙДЕНА', err_match_in_progress: 'МАТЧ УЖЕ ИДЕТ',
-      err_room_full: 'КОМНАТА ЗАПОЛНЕНА', err_only_host: 'НАЧАТЬ МОЖЕТ ТОЛЬКО ХОСТ', err_not_in_room: 'ВЫ НЕ В КОМНАТЕ'
+      err_room_full: 'КОМНАТА ЗАПОЛНЕНА', err_only_host: 'НАЧАТЬ МОЖЕТ ТОЛЬКО ХОСТ', err_not_in_room: 'ВЫ НЕ В КОМНАТЕ',
+      globalTop: 'МИРОВОЙ ТОП-15', loading: 'ЗАГРУЗКА...', noScoresYet: 'ПОКА НЕТ РЕЗУЛЬТАТОВ'
     },
     kk: {
       score: 'ҰПАЙ', best: 'РЕКОРД', personalBest: 'ЖЕКЕ РЕКОРД',
@@ -85,7 +87,8 @@
       connectionLost: 'БАЙЛАНЫС ҮЗІЛДІ — ҚАЙТА КӨРІҢІЗ',
       enterCode: '4 ТАҢБАЛЫ КОД ЕНГІЗІҢІЗ', offline: 'ОФЛАЙН', error: 'ҚАТЕ',
       err_room_not_found: 'БӨЛМЕ ТАБЫЛМАДЫ', err_match_in_progress: 'ОЙЫН БАСТАЛЫП КЕТТІ',
-      err_room_full: 'БӨЛМЕ ТОЛЫ', err_only_host: 'ТЕК БӨЛМЕ ИЕСІ БАСТАЙ АЛАДЫ', err_not_in_room: 'СІЗ БӨЛМЕДЕ ЕМЕССІЗ'
+      err_room_full: 'БӨЛМЕ ТОЛЫ', err_only_host: 'ТЕК БӨЛМЕ ИЕСІ БАСТАЙ АЛАДЫ', err_not_in_room: 'СІЗ БӨЛМЕДЕ ЕМЕССІЗ',
+      globalTop: 'ӘЛЕМДІК ТОП-15', loading: 'ЖҮКТЕЛУДЕ...', noScoresYet: 'НӘТИЖЕЛЕР ӘЛІ ЖОҚ'
     }
   };
 

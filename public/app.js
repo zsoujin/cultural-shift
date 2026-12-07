@@ -13,7 +13,7 @@
   const MP_PENALTY = 150, MP_DURATION = 45000;
   const SHIFT_EVERY_S = 10, SHIFT_EVERY_CARDS = 12, SHIFT_DUR = 0.8, SHIFT_SLOW = 0.3;
   const CARD_TIME = { 1: 3.0, 2: 2.5, 4: 2.0, 8: 1.5 };
-  const BEST_KEY = 'culturalShift.best';
+  const BEST_KEY = 'culturalShift.best', PLAYER_ID_KEY = 'cs_player_id';
   const NICK_KEY = I18N.KEYS.nick, LEGACY_NICK_KEY = 'culturalShift.nick', MUTED_KEY = I18N.KEYS.muted;
 
   // Seeded RNG (Mulberry32) and the smart deck live in deck.js (shared, deterministic).
@@ -26,33 +26,59 @@
     'stage', 'toast', 'flash', 'overlay', 'result', 'retry', 'leave', 'lb', 'cd', 'podium', 'recap', 'recapwrap',
     'nick', 'code', 'btnSolo', 'btnPublic', 'btnCreate', 'btnJoin', 'menuMsg', 'roomcode', 'plist', 'lobbyInfo', 'lobbyKind',
     'btnCopy', 'btnStart', 'btnLeaveLobby', 'btnProfile', 'profileModal', 'profNick', 'btnMute', 'btnProfClose',
-    'langBtns', 'menuBlurb', 'controlsHint', 'lblScore', 'lblBest', 'hintL', 'hintR', 'recapTitle'].forEach(id => el[id] = $(id));
+    'langBtns', 'menuBlurb', 'controlsHint', 'lblScore', 'lblBest', 'hintL', 'hintR', 'recapTitle',
+    'btnGlobalLb', 'lbModal', 'globalList', 'btnLbClose'].forEach(id => el[id] = $(id));
   const screens = { menu: $('s-menu'), lobby: $('s-lobby'), results: $('s-results') };
   function showScreen(name) {
     el.overlay.classList.toggle('hidden', !name);
+    el.app.classList.toggle('in-menu', name === 'menu');
     Object.keys(screens).forEach(k => screens[k].classList.toggle('hidden', k !== name));
     if (el.btnProfile) el.btnProfile.classList.toggle('hidden', name !== 'menu' && name !== 'results');
   }
 
   let best = 0;
   try { best = parseInt(localStorage.getItem(BEST_KEY), 10) || 0; } catch (e) {}
+  let playerId = '';
+  try { playerId = localStorage.getItem(PLAYER_ID_KEY) || ''; } catch (e) {}
+  if (!playerId) {
+    playerId = (typeof crypto !== 'undefined' && crypto.randomUUID)
+      ? crypto.randomUUID()
+      : 'p_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
+    try { localStorage.setItem(PLAYER_ID_KEY, playerId); } catch (e) {}
+  }
+  const fallbackNick = 'AGENT_' + String(1000 + Math.floor(Math.random() * 9000));
   let nick = '';
   try { nick = localStorage.getItem(NICK_KEY) || localStorage.getItem(LEGACY_NICK_KEY) || ''; } catch (e) {}
-  if (!nick) nick = 'AGENT_' + String(1000 + Math.floor(Math.random() * 9000));
+  if (!nick) nick = fallbackNick;
   try { localStorage.setItem(NICK_KEY, nick); } catch (e) {}
   el.nick.value = nick;
   if (el.profNick) el.profNick.value = nick;
 
-  const cleanNick = raw => String(raw == null ? '' : raw).replace(/[^\p{L}\p{N} _-]/gu, '').trim().slice(0, 12);
-  function setNick(val) {
-    const n = cleanNick(val) || nick;
+  const sanitizeNickLive = raw => String(raw == null ? '' : raw).replace(/[^\p{L}\p{N} _-]/gu, '').slice(0, 12);
+  function onNickInput(src) {
+    const clean = sanitizeNickLive(src.value);
+    if (src.value !== clean) src.value = clean;
+    const other = src === el.nick ? el.profNick : el.nick;
+    if (other && document.activeElement !== other && other.value !== clean) other.value = clean;
+    const trimmed = clean.trim();
+    if (trimmed) {
+      nick = trimmed;
+      try { localStorage.setItem(NICK_KEY, trimmed); } catch (e) {}
+    }
+  }
+  function commitNick(raw) {
+    const cleaned = sanitizeNickLive(raw).trim();
+    const n = cleaned || fallbackNick;
     nick = n;
     if (el.nick && el.nick.value !== n) el.nick.value = n;
     if (el.profNick && el.profNick.value !== n) el.profNick.value = n;
     try { localStorage.setItem(NICK_KEY, n); } catch (e) {}
     return n;
   }
-  const getNick = () => setNick(el.nick ? el.nick.value : nick);
+  const getNick = () => {
+    const activeVal = profileOpen && el.profNick ? el.profNick.value : (el.nick ? el.nick.value : nick);
+    return commitNick(activeVal);
+  };
 
   let muted = false;
   try { muted = localStorage.getItem(MUTED_KEY) === '1'; } catch (e) {}
@@ -94,18 +120,30 @@
     over() { [12, 7, 4, 0].forEach((s, i) => tone(261.63 * Math.pow(2, s / 12), 0.2, 'triangle', 0.16, i * 0.12)); }
   };
 
-  // ---- Networking ----
-  const WS_URL = (function () {
-    const q = new URLSearchParams(location.search).get('server');
-    if (q) return q;
-    if (location.protocol === 'file:') return 'ws://localhost:3000';
-    return (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host;
+  // ---- Networking (Cloudflare Workers REST + Durable Object WebSockets) ----
+  const API_BASE = (function () {
+    if (location.protocol === 'file:') return 'http://localhost:8787';
+    return '';
   })();
+  const wsUrlForRoom = roomCode => {
+    const q = new URLSearchParams(location.search).get('server');
+    if (q) return q.replace(/\/$/, '') + '/ws/' + roomCode;
+    if (location.protocol === 'file:') return 'ws://localhost:8787/ws/' + roomCode;
+    return (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws/' + roomCode;
+  };
   const Net = {
     ws: null, id: null, offset: 0, room: null, offline: false,
-    connect() {
+    close() {
+      if (Net.ws) {
+        const old = Net.ws;
+        Net.ws = null;
+        try { old.close(1000, 'Closed'); } catch (e) {}
+      }
+    },
+    connectRoom(roomCode) {
       return new Promise(resolve => {
-        if (Net.ws && Net.ws.readyState === 1) return resolve(true);
+        Net.close();
+        const url = wsUrlForRoom(roomCode);
         let attempt = 0;
         const tryOnce = () => {
           attempt++;
@@ -114,9 +152,9 @@
             if (done) return; done = true; clearTimeout(to);
             if (ok) return resolve(true);
             try { ws.close(); } catch (e) {}
-            if (attempt < 3) setTimeout(tryOnce, 600 * attempt); else { Net.ws = null; resolve(false); }
+            if (attempt < 3) setTimeout(tryOnce, 500 * attempt); else { Net.ws = null; resolve(false); }
           };
-          try { ws = new WebSocket(WS_URL); } catch (e) { attempt = 3; return fin(false); }
+          try { ws = new WebSocket(url); } catch (e) { attempt = 3; return fin(false); }
           const to = setTimeout(() => fin(false), 3000);
           ws.onopen = () => { Net.ws = ws; Net.offline = false; fin(true); };
           ws.onmessage = ev => { try { onMessage(JSON.parse(ev.data)); } catch (e) {} };
@@ -134,6 +172,16 @@
     sync(serverNow) { if (serverNow) Net.offset = serverNow - Date.now(); }
   };
 
+  function submitGlobalScore(score) {
+    if (typeof fetch !== 'function') return;
+    if (!Number.isInteger(score) || score <= 0 || score > 30000 || score % 50 !== 0) return;
+    fetch(API_BASE + '/api/score', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ playerId, nickname: getNick(), score })
+    }).catch(() => {});
+  }
+
   // ---- Game state ----
   const S = { mode: 'menu', multi: false, awaiting: false, seed: 1, deck: null, cardIds: [], shownIds: [], ctxIdx: 0,
     time: START_TIME, score: 0, streak: 0, mult: 1, ctx: null, prevCtx: null, ctxElapsed: 0, cardsInCtx: 0,
@@ -142,7 +190,7 @@
   let cur = null;
   let drag = { active: false, id: null, sx: 0, x: 0, moved: false };
   const flyers = [];
-  let toastTimer = 0, last = performance.now(), finalizeTimer = 0, profileOpen = false;
+  let toastTimer = 0, last = performance.now(), finalizeTimer = 0, profileOpen = false, lbOpen = false;
 
   const multOf = st => st >= 15 ? 8 : st >= 10 ? 4 : st >= 5 ? 2 : 1;
 
@@ -292,7 +340,8 @@
   }
 
   function afterCard() {
-    if (S.ctxElapsed >= SHIFT_EVERY_S || S.cardsInCtx >= SHIFT_EVERY_CARDS) startShift();
+    const batchDone = S.cardsInCtx >= S.cardIds.length || S.cardsInCtx >= SHIFT_EVERY_CARDS;
+    if (S.ctxElapsed >= SHIFT_EVERY_S || batchDone) startShift();
     else spawn();
     hud();
   }
@@ -341,6 +390,7 @@
   function gameOver() {
     clearCards(); sfx.over();
     rememberSoloRun();
+    submitGlobalScore(S.score);
     S.mode = 'over'; el.cd.classList.add('hidden');
     if (S.multi) {
       markDirty(true);
@@ -459,7 +509,7 @@
           if (S.cardLeft <= 0 && cur) {
             const c = cur; cur = null; fly(c, 'down', false); S.cardsInCtx++;
             mistake(c, 'SLOW'); if (S.mode === 'play') { afterCard(); if (S.multi) markDirty(); }
-          } else if (S.mode === 'play' && S.ctxElapsed >= SHIFT_EVERY_S) startShift();
+          } else if (S.mode === 'play' && !cur && S.ctxElapsed >= SHIFT_EVERY_S) startShift();
         }
         hud();
       }
@@ -508,6 +558,7 @@
 
   function toMenu(msg) {
     clearTimeout(finalizeTimer); clearCards();
+    Net.close();
     S.mode = 'menu'; S.multi = false; S.awaiting = false; Net.room = null;
     el.pbrow.classList.remove('hidden'); el.lb.classList.add('hidden'); el.cd.classList.add('hidden');
     S.time = START_TIME; S.score = 0; S.streak = 0; S.mult = 1; hud(true);
@@ -515,17 +566,65 @@
     showScreen('menu');
   }
 
-  async function mpAction(type, payload) {
+  function fallbackOfflineSolo() {
+    el.menuMsg.textContent = t('serverOfflineSolo');
+    Net.offline = true;
+    setTimeout(() => { if (S.mode === 'menu') startRun({ multi: false }); }, 900);
+  }
+
+  async function joinRoomByCode(roomCode, nickname) {
     audio();
     el.menuMsg.style.color = ''; el.menuMsg.textContent = t('connecting');
-    const ok = await Net.connect();
-    if (!ok) {
-      el.menuMsg.textContent = t('serverOfflineSolo'); Net.offline = true;
-      setTimeout(() => { if (S.mode === 'menu') startRun({ multi: false }); }, 900); return;
-    }
+    const ok = await Net.connectRoom(roomCode);
+    if (!ok) { fallbackOfflineSolo(); return; }
     el.menuMsg.textContent = '';
     S.awaiting = true;
-    Net.send(type, payload);
+    Net.send('JOIN', { nickname });
+  }
+
+  async function requestAndJoinRoom(endpoint, nickname) {
+    audio();
+    el.menuMsg.style.color = ''; el.menuMsg.textContent = t('connecting');
+    try {
+      const res = await fetch(API_BASE + endpoint, { method: 'POST' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      if (!data || !data.roomCode) throw new Error('No roomCode');
+      await joinRoomByCode(data.roomCode, nickname);
+    } catch (e) {
+      fallbackOfflineSolo();
+    }
+  }
+
+  async function showGlobalLb(open) {
+    lbOpen = !!open;
+    if (!el.lbModal) return;
+    el.lbModal.classList.toggle('hidden', !lbOpen);
+    if (!lbOpen || !el.globalList) return;
+    el.globalList.innerHTML = '<li class="empty">' + t('loading') + '</li>';
+    try {
+      const res = await fetch(API_BASE + '/api/leaderboard');
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      const rows = (data && data.leaderboard) || [];
+      el.globalList.innerHTML = '';
+      if (!rows.length) {
+        const li = document.createElement('li'); li.className = 'empty'; li.textContent = t('noScoresYet');
+        el.globalList.appendChild(li); return;
+      }
+      rows.forEach((r, i) => {
+        const li = document.createElement('li');
+        if (i === 0) li.classList.add('win');
+        if (r.player_id === playerId) li.classList.add('me');
+        const a = document.createElement('span'); a.className = 'rk'; a.textContent = '#' + (i + 1);
+        const b = document.createElement('span'); b.className = 'nm'; b.textContent = (i === 0 ? '\u2605 ' : '') + r.nickname;
+        const c = document.createElement('span'); c.textContent = r.best_score;
+        li.append(a, b, c);
+        el.globalList.appendChild(li);
+      });
+    } catch (e) {
+      el.globalList.innerHTML = '<li class="empty">' + t('offline') + '</li>';
+    }
   }
 
   // ---- Server messages ----
@@ -590,10 +689,10 @@
     if (!el.profileModal) return;
     el.profileModal.classList.toggle('hidden', !profileOpen);
     if (profileOpen) {
-      if (el.profNick) el.profNick.value = nick;
+      if (el.profNick) el.profNick.value = el.nick ? el.nick.value : nick;
       updateProfileControls();
     } else if (el.profNick) {
-      setNick(el.profNick.value);
+      commitNick(el.profNick.value);
     }
   }
 
@@ -631,12 +730,13 @@
   const typing = e => e.target && e.target.tagName === 'INPUT';
   window.addEventListener('keydown', e => {
     if (e.key === 'Escape' && profileOpen) { e.preventDefault(); showProfile(false); return; }
+    if (e.key === 'Escape' && lbOpen) { e.preventDefault(); showGlobalLb(false); return; }
     if (typing(e)) {
       if (e.key === 'Enter' && e.target === el.code) el.btnJoin.click();
       if (e.key === 'Enter' && e.target === el.profNick) showProfile(false);
       return;
     }
-    if (profileOpen) return;
+    if (profileOpen || lbOpen) return;
     if (e.repeat) return;
     const k = e.key;
     if (k === ' ' || k === 'Spacebar') {
@@ -676,8 +776,12 @@
   document.addEventListener('contextmenu', e => e.preventDefault());
 
   // Menu / lobby / results / profile buttons
-  el.nick.addEventListener('input', () => setNick(el.nick.value));
-  if (el.profNick) el.profNick.addEventListener('input', () => setNick(el.profNick.value));
+  el.nick.addEventListener('input', () => onNickInput(el.nick));
+  el.nick.addEventListener('blur', () => commitNick(el.nick.value));
+  if (el.profNick) {
+    el.profNick.addEventListener('input', () => onNickInput(el.profNick));
+    el.profNick.addEventListener('blur', () => commitNick(el.profNick.value));
+  }
   if (el.btnProfile) el.btnProfile.addEventListener('click', () => showProfile(true));
   if (el.btnProfClose) el.btnProfClose.addEventListener('click', () => showProfile(false));
   if (el.profileModal) el.profileModal.addEventListener('click', e => { if (e.target === el.profileModal) showProfile(false); });
@@ -689,13 +793,17 @@
     });
   }
 
+  if (el.btnGlobalLb) el.btnGlobalLb.addEventListener('click', () => showGlobalLb(true));
+  if (el.btnLbClose) el.btnLbClose.addEventListener('click', () => showGlobalLb(false));
+  if (el.lbModal) el.lbModal.addEventListener('click', e => { if (e.target === el.lbModal) showGlobalLb(false); });
+
   el.btnSolo.addEventListener('click', () => { getNick(); audio(); startRun({ multi: false }); });
-  el.btnPublic.addEventListener('click', () => mpAction('JOIN_PUBLIC', { nickname: getNick() }));
-  el.btnCreate.addEventListener('click', () => mpAction('CREATE_PRIVATE', { nickname: getNick() }));
+  el.btnPublic.addEventListener('click', () => requestAndJoinRoom('/api/room/public', getNick()));
+  el.btnCreate.addEventListener('click', () => requestAndJoinRoom('/api/room/create', getNick()));
   el.btnJoin.addEventListener('click', () => {
     const c = el.code.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
     if (c.length !== 4) { el.menuMsg.textContent = t('enterCode'); return; }
-    mpAction('JOIN_PRIVATE', { roomCode: c, nickname: getNick() });
+    joinRoomByCode(c, getNick());
   });
   el.code.addEventListener('input', () => { el.code.value = el.code.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); });
   el.btnStart.addEventListener('click', () => Net.send('START_MATCH', { roomCode: Net.room && Net.room.roomCode }));
@@ -720,5 +828,5 @@
   applyI18n();
   toMenu('');
   requestAnimationFrame(frame);
-  window.__cs = { S, startRun, sort, Deck, I18N, setLang, setMuted, showProfile }; // debug hook
+  window.__cs = { S, startRun, sort, Deck, I18N, setLang, setMuted, showProfile, showGlobalLb, onNickInput, commitNick, playerId }; // debug hook
 })();

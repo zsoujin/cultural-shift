@@ -1,12 +1,12 @@
 'use strict';
 // Verifies content integrity and smart-deck guarantees. Run: node test-deck.js
 const fs = require('fs');
-const Deck = require('./deck.js');
-const I18N = require('./i18n.js');
+const Deck = require('./public/deck.js');
+const I18N = require('./public/i18n.js');
 global.window = {};
-require('./icons.js');
-const data = JSON.parse(fs.readFileSync('./data.json', 'utf8'));
-const jsData = (() => { const w = {}; new Function('window', fs.readFileSync('./data.js', 'utf8'))(w); return w.GAME_DATA; })();
+require('./public/icons.js');
+const data = JSON.parse(fs.readFileSync('./public/data.json', 'utf8'));
+const jsData = (() => { const w = {}; new Function('window', fs.readFileSync('./public/data.js', 'utf8'))(w); return w.GAME_DATA; })();
 
 let failures = 0;
 const check = (ok, msg) => { if (!ok) { failures++; console.error('FAIL:', msg); } else console.log('ok  :', msg); };

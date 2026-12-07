@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0A0A0A">
-<title>Cultural Shift</title>
+<title>TABOO — Cultural Shift</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Manrope:wght@600;800&subset=cyrillic,cyrillic-ext&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <div id="frame"></div>
@@ -41,15 +41,16 @@
     <!-- MENU -->
     <section id="s-menu" class="screen">
       <h1>Cultural<br><em>Shift</em></h1>
-      <label class="field"><span data-i18n="nickname">NICKNAME</span><input id="nick" maxlength="12" autocomplete="off" spellcheck="false"></label>
-      <button id="btnSolo" class="btn primary" data-i18n="soloRun">SOLO RUN</button>
-      <div class="row">
+      <div class="menu-stack">
+        <label class="field"><span data-i18n="nickname">NICKNAME</span><input id="nick" maxlength="12" autocomplete="off" spellcheck="false"></label>
+        <button id="btnSolo" class="btn primary" data-i18n="soloRun">SOLO RUN</button>
         <button id="btnPublic" class="btn" data-i18n="publicMatch">PUBLIC MATCH</button>
         <button id="btnCreate" class="btn" data-i18n="createRoom">CREATE ROOM</button>
-      </div>
-      <div class="row">
-        <input id="code" maxlength="4" placeholder="CODE" data-i18n-placeholder="codePlaceholder" autocomplete="off" spellcheck="false">
-        <button id="btnJoin" class="btn" data-i18n="join">JOIN</button>
+        <div class="join-row">
+          <input id="code" maxlength="4" placeholder="CODE" data-i18n-placeholder="codePlaceholder" autocomplete="off" spellcheck="false">
+          <button id="btnJoin" class="btn" data-i18n="join">JOIN</button>
+        </div>
+        <button id="btnGlobalLb" class="btn ghost" data-i18n="globalTop">GLOBAL TOP 15</button>
       </div>
       <div id="menuMsg" class="msg"></div>
       <p id="menuBlurb">Sort each gesture into <b style="color:#00E676">NORM</b> (right) or <b style="color:#FF1744">TABOO</b> (left) for the active culture. The rule changes mid-run.</p>
@@ -100,11 +101,20 @@
       <button id="btnProfClose" class="btn primary full" type="button" data-i18n="close">DONE</button>
     </div>
   </div>
+
+  <!-- GLOBAL LEADERBOARD MODAL (D1) -->
+  <div id="lbModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-head" data-i18n="globalTop">GLOBAL TOP 15</div>
+      <ol id="globalList"></ol>
+      <button id="btnLbClose" class="btn primary full" type="button" data-i18n="close">DONE</button>
+    </div>
+  </div>
 </div>
 <script src="data.js"></script>
 <script src="icons.js"></script>
 <script src="deck.js"></script>
 <script src="i18n.js"></script>
-<script src="game.js"></script>
+<script src="app.js"></script>
 </body>
 </html>
