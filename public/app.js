@@ -12,7 +12,7 @@
 
   // ---- Tunables ----
   const START_TIME = 30, GOOD_BONUS = 0.3, BAD_PENALTY = 3.0, ERR_ESCALATE = 2.0, ERR_LOCK_S = 0.35;
-  const SCORE_PENALTY = 150, MP_DURATION = 45000;
+  const SCORE_PENALTY = 150, MP_DURATION = 45000, SOLO_CD_STEP_MS = 650;
   const SHIFT_EVERY_S = 10, SHIFT_EVERY_CARDS = 12, SHIFT_DUR = 0.8, SHIFT_SLOW = 0.3;
   const CARD_TIME = { 1: 3.0, 2: 2.5, 4: 2.0, 8: 1.5 };
   const BEST_KEY = 'taboo.best', LEGACY_BEST_KEY = 'culturalShift.best', PLAYER_ID_KEY = 'cs_player_id', AVATAR_KEY = 'taboo_avatar_id';
@@ -256,10 +256,10 @@
   }
 
   // ---- Game state ----
-  const S = { mode: 'menu', multi: false, awaiting: false, tutorial: false, seed: 1, deck: null, cardIds: [], shownIds: [], ctxIdx: 0,
+  const S = { mode: 'menu', multi: false, awaiting: false, tutorial: false, pendingTutorial: false, seed: 1, deck: null, cardIds: [], shownIds: [], ctxIdx: 0,
     time: START_TIME, score: 0, streak: 0, errStreak: 0, lockLeft: 0, mult: 1, ctx: null, prevCtx: null, ctxElapsed: 0, cardsInCtx: 0,
     shifting: false, shiftLeft: 0, cardLeft: 0, cardLimit: 3, mistakes: [],
-    startLocal: 0, endLocal: 0, rankings: [], finalRankings: null, lastCd: 0 };
+    startLocal: 0, endLocal: 0, cdStepMs: 1000, rankings: [], finalRankings: null, lastCd: 0 };
   let cur = null;
   let drag = { active: false, id: null, sx: 0, x: 0, moved: false };
   const flyers = [];
@@ -366,10 +366,10 @@
     Object.assign(S, { multi: !!opts.multi, seed, deck: Deck.create(window.GAME_DATA, seed, opts.multi ? [] : Deck.getCarry()),
       shownIds: [], ctx: null, prevCtx: null, ctxIdx: 0,
       time: opts.multi ? MP_DURATION / 1000 : START_TIME, score: 0, streak: 0, errStreak: 0, lockLeft: 0, mult: 1, shifting: false, shiftLeft: 0,
-      mistakes: [], finalRankings: null, rankings: [], lastCd: 0, awaiting: false });
-    if (el.hint) el.hint.classList.remove('locked');
+      mistakes: [], finalRankings: null, rankings: [], lastCd: 0, awaiting: false, pendingTutorial: false });
     setContext(0);
-    setTutorial(!S.multi && best === 0);
+    setTutorial(false);
+    S.pendingTutorial = !S.multi && best === 0;
     rememberedRun = S.multi;
     drag.active = false;
     el.toast.classList.remove('show');
@@ -377,13 +377,21 @@
     el.lb.classList.toggle('hidden', !S.multi);
     el.lb.innerHTML = '';
     showScreen(null);
+    if (el.hint) el.hint.classList.add('locked');
+    S.mode = 'countdown';
+    el.cd.classList.remove('hidden');
     if (S.multi) {
+      S.cdStepMs = 1000;
       S.startLocal = opts.startLocal; S.endLocal = opts.startLocal + MP_DURATION;
-      S.mode = 'countdown'; el.cd.classList.remove('hidden');
     } else {
-      S.mode = 'play'; el.cd.classList.add('hidden');
-      spawn(); bannerCallout(); sfx.start();
+      S.cdStepMs = SOLO_CD_STEP_MS;
+      S.startLocal = Date.now() + 3 * SOLO_CD_STEP_MS;
+      S.lastCd = 3;
+      el.cd.textContent = '3';
+      el.cd.classList.remove('pop'); void el.cd.offsetWidth; el.cd.classList.add('pop');
+      sfx.beep(false);
     }
+    bannerCallout();
     hud(true);
   }
 
@@ -605,10 +613,21 @@
     if (S.mode === 'countdown') {
       const rem = S.startLocal - Date.now();
       if (rem <= 0) {
-        S.mode = 'play'; el.cd.classList.add('hidden'); spawn(); bannerCallout(); sfx.start();
+        S.mode = 'play';
+        el.cd.classList.add('hidden');
+        if (el.hint) el.hint.classList.remove('locked');
+        if (S.pendingTutorial) { setTutorial(true); S.pendingTutorial = false; }
+        spawn();
+        sfx.beep(true);
+        if (S.multi) bannerCallout();
       } else {
-        const n = Math.ceil(rem / 1000);
-        if (n !== S.lastCd) { S.lastCd = n; el.cd.textContent = n; sfx.beep(false); }
+        const n = Math.min(3, Math.ceil(rem / (S.cdStepMs || 1000)));
+        if (n !== S.lastCd) {
+          S.lastCd = n;
+          el.cd.textContent = n;
+          el.cd.classList.remove('pop'); void el.cd.offsetWidth; el.cd.classList.add('pop');
+          sfx.beep(false);
+        }
       }
     } else if (S.mode === 'play') {
       if (S.tutorial) {
@@ -699,7 +718,7 @@
     if (el.toast) el.toast.classList.remove('show');
     if (el.hint) el.hint.classList.remove('locked');
     S.mode = 'menu'; S.multi = false; S.awaiting = false; S.shifting = false; S.shiftLeft = 0;
-    S.lockLeft = 0; S.errStreak = 0; Net.room = null;
+    S.lockLeft = 0; S.errStreak = 0; S.pendingTutorial = false; S.lastCd = 0; Net.room = null;
     el.pbrow.classList.remove('hidden'); el.lb.classList.add('hidden'); el.cd.classList.add('hidden');
     S.time = START_TIME; S.score = 0; S.streak = 0; S.mult = 1; hud(true);
     el.menuMsg.textContent = msg || '';
@@ -915,7 +934,7 @@
     if (k === ' ' || k === 'Spacebar') {
       e.preventDefault();
       if (S.mode === 'menu') startRun({ multi: false });
-      else if (!S.multi && (S.mode === 'play' || S.mode === 'over')) startRun({ multi: false });
+      else if (!S.multi && (S.mode === 'play' || S.mode === 'over' || S.mode === 'countdown')) startRun({ multi: false });
       else if (S.multi && S.mode === 'over' && !el.retry.disabled) el.retry.click();
       return;
     }

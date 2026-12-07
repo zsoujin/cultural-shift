@@ -180,7 +180,13 @@ body {
 #lb li.me { background: var(--ok); color: #000; } #lb li.me .rk { color: #000; }
 #lb li.off { opacity: .4; }
 .hidden { display: none !important; }
-#cd { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 15; font-family: var(--mono); font-weight: 800; font-size: clamp(90px, 28vw, 200px); background: rgba(10,10,10,.8); }
+#cd {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 15;
+  font-family: var(--mono); font-weight: 800; font-size: clamp(88px, 24vw, 150px); line-height: 1;
+  color: #fff; text-shadow: 0 0 34px var(--accent); pointer-events: none;
+}
+#cd.pop { animation: cdpop .26s cubic-bezier(.2,.9,.3,1); }
+@keyframes cdpop { from { transform: scale(1.38); opacity: .25; } to { transform: scale(1); opacity: 1; } }
 
 /* Overlay + screens */
 #overlay {
