@@ -3,3 +3,12 @@ node_modules/
 .env
 .env.*
 .dev.vars
+*.sqlite
+*.sqlite3
+*.db
+*.log
+*.png
+*.jpg
+*.jpeg
+.DS_Store
+Thumbs.db
