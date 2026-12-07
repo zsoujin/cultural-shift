@@ -5,6 +5,7 @@
   const CTX_BY_ID = Object.fromEntries(DATA.contexts.map(c => [c.id, c]));
   const RULES = DATA.rules || Object.fromEntries(DATA.contexts.map(c => [c.id, c.rules]));
   const I18N = window.I18N;
+  const AVATARS = window.AVATARS;
   const t = (k, v) => I18N.t(k, v);
   const loc = obj => I18N.loc(obj);
 
@@ -13,7 +14,7 @@
   const MP_PENALTY = 150, MP_DURATION = 45000;
   const SHIFT_EVERY_S = 10, SHIFT_EVERY_CARDS = 12, SHIFT_DUR = 0.8, SHIFT_SLOW = 0.3;
   const CARD_TIME = { 1: 3.0, 2: 2.5, 4: 2.0, 8: 1.5 };
-  const BEST_KEY = 'culturalShift.best', PLAYER_ID_KEY = 'cs_player_id';
+  const BEST_KEY = 'taboo.best', LEGACY_BEST_KEY = 'culturalShift.best', PLAYER_ID_KEY = 'cs_player_id', AVATAR_KEY = 'taboo_avatar_id';
   const NICK_KEY = I18N.KEYS.nick, LEGACY_NICK_KEY = 'culturalShift.nick', MUTED_KEY = I18N.KEYS.muted;
 
   // Seeded RNG (Mulberry32) and the smart deck live in deck.js (shared, deterministic).
@@ -27,7 +28,7 @@
     'nick', 'code', 'btnSolo', 'btnPublic', 'btnCreate', 'btnJoin', 'menuMsg', 'roomcode', 'plist', 'lobbyInfo', 'lobbyKind',
     'btnCopy', 'btnStart', 'btnLeaveLobby', 'btnProfile', 'profileModal', 'profNick', 'btnMute', 'btnProfClose',
     'langBtns', 'menuBlurb', 'controlsHint', 'lblScore', 'lblBest', 'hintL', 'hintR', 'recapTitle',
-    'btnGlobalLb', 'lbModal', 'globalList', 'btnLbClose'].forEach(id => el[id] = $(id));
+    'btnGlobalLb', 'lbModal', 'globalList', 'btnLbClose', 'watermark', 'btnMenuAvatar', 'avatarGrid'].forEach(id => el[id] = $(id));
   const screens = { menu: $('s-menu'), lobby: $('s-lobby'), results: $('s-results') };
   function showScreen(name) {
     el.overlay.classList.toggle('hidden', !name);
@@ -37,7 +38,7 @@
   }
 
   let best = 0;
-  try { best = parseInt(localStorage.getItem(BEST_KEY), 10) || 0; } catch (e) {}
+  try { best = parseInt(localStorage.getItem(BEST_KEY) || localStorage.getItem(LEGACY_BEST_KEY), 10) || 0; } catch (e) {}
   let playerId = '';
   try { playerId = localStorage.getItem(PLAYER_ID_KEY) || ''; } catch (e) {}
   if (!playerId) {
@@ -45,6 +46,46 @@
       ? crypto.randomUUID()
       : 'p_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
     try { localStorage.setItem(PLAYER_ID_KEY, playerId); } catch (e) {}
+  }
+  let avatarId = 0;
+  try {
+    const savedAv = localStorage.getItem(AVATAR_KEY);
+    avatarId = savedAv !== null ? AVATARS.normalize(savedAv) : AVATARS.randomId();
+    localStorage.setItem(AVATAR_KEY, String(avatarId));
+  } catch (e) { avatarId = AVATARS ? AVATARS.randomId() : 0; }
+
+  function renderAvatarUI() {
+    if (!AVATARS) return;
+    if (el.btnMenuAvatar) el.btnMenuAvatar.innerHTML = AVATARS.svg(avatarId);
+    if (el.avatarGrid && el.avatarGrid.querySelectorAll) {
+      el.avatarGrid.querySelectorAll('[data-avatar]').forEach(btn => {
+        btn.classList.toggle('active', Number(btn.dataset.avatar) === avatarId);
+      });
+    }
+  }
+  function setAvatar(id) {
+    avatarId = AVATARS ? AVATARS.normalize(id) : 0;
+    try { localStorage.setItem(AVATAR_KEY, String(avatarId)); } catch (e) {}
+    renderAvatarUI();
+  }
+  function buildAvatarGrid() {
+    if (!AVATARS || !el.avatarGrid) return;
+    el.avatarGrid.innerHTML = '';
+    AVATARS.LIST.forEach(a => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'avatar-opt' + (a.id === avatarId ? ' active' : '');
+      btn.dataset.avatar = String(a.id);
+      btn.title = a.name;
+      btn.innerHTML = AVATARS.svg(a.id);
+      el.avatarGrid.appendChild(btn);
+    });
+  }
+  function makeAvatarEl(id, sizeClass) {
+    const span = document.createElement('span');
+    span.className = sizeClass ? 'avatar-badge ' + sizeClass : 'avatar-badge';
+    if (AVATARS) span.innerHTML = AVATARS.svg(id);
+    return span;
   }
   const fallbackNick = 'AGENT_' + String(1000 + Math.floor(Math.random() * 9000));
   let nick = '';
@@ -178,7 +219,7 @@
     fetch(API_BASE + '/api/score', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ playerId, nickname: getNick(), score })
+      body: JSON.stringify({ playerId, nickname: getNick(), score, avatarId })
     }).catch(() => {});
   }
 
@@ -228,11 +269,33 @@
     place(cur.wrap, 0, 0, 0);
   }
   function place(w, x, y, r) { w.style.transform = `translate(-50%,-50%) translate(${x}px,${y}px) rotate(${r}deg)`; }
+  let gridKickTimer = 0;
+  function kickGrid(dir) {
+    if (typeof document === 'undefined' || !document.body || !document.body.style) return;
+    const shift = dir === 'right' ? '8px' : '-8px';
+    document.body.style.setProperty('--gx', shift);
+    clearTimeout(gridKickTimer);
+    gridKickTimer = setTimeout(() => {
+      if (document.body && document.body.style) document.body.style.setProperty('--gx', '0px');
+    }, 150);
+  }
   function fly(card, dir, ok) {
     card.wrap.classList.add(ok ? 'fly-ok' : 'fly-no');
+    if (dir === 'left' || dir === 'right') {
+      kickGrid(dir);
+      const cardEl = card.wrap.querySelector && card.wrap.querySelector('.card');
+      if (cardEl) {
+        const st = document.createElement('div');
+        st.className = 'stamp ' + (dir === 'right' ? 'norm' : 'taboo');
+        st.textContent = dir === 'right' ? t('norm') : t('taboo');
+        cardEl.appendChild(st);
+      }
+    }
     const sign = dir === 'right' ? 1 : -1;
-    const f = { w: card.wrap, x: card.x, y: 0, vx: sign * window.innerWidth * 2.4, vy: -120, r: card.x * 0.05, vr: sign * 260, life: 0 };
+    const tilt = dir === 'down' ? 0 : sign * 14;
+    const f = { w: card.wrap, x: card.x, y: 0, vx: sign * window.innerWidth * 2.4, vy: -120, r: tilt, vr: sign * 180, life: 0 };
     if (dir === 'down') { f.vx = 0; f.vy = 1400; f.vr = 40; }
+    place(f.w, f.x, f.y, f.r);
     flyers.push(f);
   }
   function stepFlyers(dt) {
@@ -428,9 +491,10 @@
       const li = document.createElement('li');
       if (i === 0) li.classList.add('win'); if (r.id === Net.id) li.classList.add('me');
       const a = document.createElement('span'); a.className = 'rk'; a.textContent = '#' + (i + 1);
+      const av = makeAvatarEl(r.avatarId, '');
       const b = document.createElement('span'); b.className = 'nm'; b.textContent = (i === 0 ? '\u2605 ' : '') + r.nickname + (r.disconnected ? ' ' + t('leftTag') : '');
       const c = document.createElement('span'); c.textContent = r.score;
-      li.append(a, b, c); el.podium.appendChild(li);
+      li.append(a, av, b, c); el.podium.appendChild(li);
     });
     el.retry.textContent = t('playAgain'); el.leave.textContent = t('leave');
     el.retry.disabled = !ranks || !Net.ws;
@@ -447,6 +511,7 @@
       lastHud = sig;
       el.score.textContent = S.score;
       el.combo.textContent = 'x' + S.mult; el.combo.classList.toggle('hot', S.mult > 1);
+      if (el.watermark) el.watermark.textContent = (S.mode === 'play' && S.mult >= 2) ? 'x' + S.mult : '';
       el.best.textContent = Math.max(best, S.multi ? 0 : S.score);
       el.streakfill.style.width = (S.mult >= 8 ? 100 : (S.streak % 5) / 5 * 100) + '%';
       if (best > 0) {
@@ -460,9 +525,9 @@
   }
 
   function renderLB() {
-    const list = S.rankings.length ? S.rankings.slice() : [{ id: Net.id, nickname: getNick(), score: S.score }];
+    const list = S.rankings.length ? S.rankings.slice() : [{ id: Net.id, nickname: getNick(), score: S.score, avatarId }];
     const meIdx = list.findIndex(r => r.id === Net.id);
-    if (meIdx >= 0) list[meIdx] = Object.assign({}, list[meIdx], { score: S.score });
+    if (meIdx >= 0) list[meIdx] = Object.assign({}, list[meIdx], { score: S.score, avatarId });
     list.sort((a, b) => b.score - a.score);
     const rows = list.slice(0, 5).map((r, i) => ({ r, i }));
     const mi = list.findIndex(r => r.id === Net.id);
@@ -472,9 +537,10 @@
       const li = document.createElement('li');
       if (r.id === Net.id) li.className = 'me'; else if (r.disconnected) li.className = 'off';
       const a = document.createElement('span'); a.className = 'rk'; a.textContent = i + 1;
+      const av = makeAvatarEl(r.avatarId, 'sm');
       const b = document.createElement('span'); b.className = 'nm'; b.textContent = r.nickname.slice(0, 10);
       const c = document.createElement('span'); c.textContent = r.score;
-      li.append(a, b, c); el.lb.appendChild(li);
+      li.append(a, av, b, c); el.lb.appendChild(li);
     });
     if (Net.offline) { const li = document.createElement('li'); li.textContent = t('offline'); el.lb.appendChild(li); }
   }
@@ -537,7 +603,10 @@
     m.players.forEach(p => {
       const li = document.createElement('li');
       if (p.isHost) li.classList.add('host'); if (p.id === Net.id) li.classList.add('me');
-      li.textContent = (p.isHost ? t('hostTag') + ' ' : '') + p.nickname + (p.id === Net.id ? ' ' + t('youTag') : '');
+      const av = makeAvatarEl(p.avatarId, '');
+      const txt = document.createElement('span');
+      txt.textContent = (p.isHost ? t('hostTag') + ' ' : '') + p.nickname + (p.id === Net.id ? ' ' + t('youTag') : '');
+      li.append(av, txt);
       el.plist.appendChild(li);
     });
     const amHost = m.hostId === Net.id;
@@ -579,7 +648,7 @@
     if (!ok) { fallbackOfflineSolo(); return; }
     el.menuMsg.textContent = '';
     S.awaiting = true;
-    Net.send('JOIN', { nickname });
+    Net.send('JOIN', { nickname, avatarId });
   }
 
   async function requestAndJoinRoom(endpoint, nickname) {
@@ -617,9 +686,10 @@
         if (i === 0) li.classList.add('win');
         if (r.player_id === playerId) li.classList.add('me');
         const a = document.createElement('span'); a.className = 'rk'; a.textContent = '#' + (i + 1);
+        const av = makeAvatarEl(r.avatar_id, '');
         const b = document.createElement('span'); b.className = 'nm'; b.textContent = (i === 0 ? '\u2605 ' : '') + r.nickname;
         const c = document.createElement('span'); c.textContent = r.best_score;
-        li.append(a, b, c);
+        li.append(a, av, b, c);
         el.globalList.appendChild(li);
       });
     } catch (e) {
@@ -747,9 +817,29 @@
       return;
     }
     if (S.mode !== 'play') return;
-    if (k === 'ArrowLeft' || k === 'a' || k === 'A') { e.preventDefault(); sort('left'); }
-    else if (k === 'ArrowRight' || k === 'd' || k === 'D') { e.preventDefault(); sort('right'); }
+    if (k === 'ArrowLeft' || k === 'a' || k === 'A') { e.preventDefault(); flashActionBtn('left'); sort('left'); }
+    else if (k === 'ArrowRight' || k === 'd' || k === 'D') { e.preventDefault(); flashActionBtn('right'); sort('right'); }
   });
+  function flashActionBtn(dir) {
+    const btn = dir === 'left' ? el.hintL : el.hintR;
+    if (!btn || !btn.classList) return;
+    btn.classList.add('pressed');
+    setTimeout(() => btn.classList.remove('pressed'), 110);
+  }
+  function bindActionBtn(btn, dir) {
+    if (!btn) return;
+    const fire = e => {
+      e.preventDefault();
+      if (S.mode !== 'play') return;
+      audio();
+      flashActionBtn(dir);
+      sort(dir);
+    };
+    btn.addEventListener('pointerdown', fire);
+    btn.addEventListener('click', e => e.preventDefault());
+  }
+  bindActionBtn(el.hintL, 'left');
+  bindActionBtn(el.hintR, 'right');
   function tint(x) { el.stage.classList.toggle('tintL', x < -20); el.stage.classList.toggle('tintR', x > 20); }
   el.stage.addEventListener('pointerdown', e => {
     if (S.mode !== 'play' || drag.active) return;
@@ -783,6 +873,13 @@
     el.profNick.addEventListener('blur', () => commitNick(el.profNick.value));
   }
   if (el.btnProfile) el.btnProfile.addEventListener('click', () => showProfile(true));
+  if (el.btnMenuAvatar) el.btnMenuAvatar.addEventListener('click', () => showProfile(true));
+  if (el.avatarGrid) {
+    el.avatarGrid.addEventListener('click', e => {
+      const btn = e.target && e.target.closest ? e.target.closest('[data-avatar]') : null;
+      if (btn && btn.dataset.avatar !== undefined) setAvatar(Number(btn.dataset.avatar));
+    });
+  }
   if (el.btnProfClose) el.btnProfClose.addEventListener('click', () => showProfile(false));
   if (el.profileModal) el.profileModal.addEventListener('click', e => { if (e.target === el.profileModal) showProfile(false); });
   if (el.btnMute) el.btnMute.addEventListener('click', () => { setMuted(!muted); if (!muted) sfx.beep(true); });
@@ -825,8 +922,10 @@
   el.retry.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') e.preventDefault(); });
 
   // init
+  buildAvatarGrid();
+  renderAvatarUI();
   applyI18n();
   toMenu('');
   requestAnimationFrame(frame);
-  window.__cs = { S, startRun, sort, Deck, I18N, setLang, setMuted, showProfile, showGlobalLb, onNickInput, commitNick, playerId }; // debug hook
+  window.__cs = { S, startRun, sort, Deck, I18N, AVATARS, setLang, setMuted, setAvatar, showProfile, showGlobalLb, onNickInput, commitNick, playerId }; // debug hook
 })();

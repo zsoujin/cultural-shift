@@ -69,12 +69,13 @@ function makeMockDB() {
         _params: [],
         bind(...p) { this._params = p; return this; },
         async run() {
-          const [pid, nick, score] = this._params;
+          const [pid, nick, score, avId] = this._params;
           const prev = rows.get(pid);
           rows.set(pid, {
             player_id: pid,
             nickname: nick,
             best_score: prev ? Math.max(prev.best_score, score) : score,
+            avatar_id: avId ?? 0,
             updated_at: new Date().toISOString()
           });
           return { success: true };
@@ -83,7 +84,7 @@ function makeMockDB() {
           const results = [...rows.values()]
             .sort((a, b) => b.best_score - a.best_score)
             .slice(0, 15)
-            .map(({ player_id, nickname, best_score }) => ({ player_id, nickname, best_score }));
+            .map(({ player_id, nickname, best_score, avatar_id }) => ({ player_id, nickname, best_score, avatar_id }));
           return { results };
         }
       };
@@ -144,20 +145,20 @@ function makeMockDB() {
   check(bad3.status === 400, 'rejects score > 30000');
 
   const ok1 = await worker.fetch(new Request('https://taboo.soujin.me/api/score', {
-    method: 'POST', body: JSON.stringify({ playerId: 'u1', nickname: 'Айбек', score: 1200 })
+    method: 'POST', body: JSON.stringify({ playerId: 'u1', nickname: 'Айбек', score: 1200, avatarId: 5 })
   }), env);
   const ok2 = await worker.fetch(new Request('https://taboo.soujin.me/api/score', {
-    method: 'POST', body: JSON.stringify({ playerId: 'u1', nickname: 'Айбек', score: 800 })
+    method: 'POST', body: JSON.stringify({ playerId: 'u1', nickname: 'Айбек', score: 800, avatarId: 9 })
   }), env);
   const ok3 = await worker.fetch(new Request('https://taboo.soujin.me/api/score', {
-    method: 'POST', body: JSON.stringify({ playerId: 'u2', nickname: 'Alice', score: 2500 })
+    method: 'POST', body: JSON.stringify({ playerId: 'u2', nickname: 'Alice', score: 2500, avatarId: 3 })
   }), env);
   check(ok1.status === 200 && ok2.status === 200 && ok3.status === 200, 'valid scores upsert cleanly');
 
   const lbRes = await worker.fetch(new Request('https://taboo.soujin.me/api/leaderboard'), env);
   const lb = (await lbRes.json()).leaderboard;
-  check(lb.length === 2 && lb[0].nickname === 'Alice' && lb[0].best_score === 2500 && lb[1].best_score === 1200,
-    'D1 leaderboard returns sorted top scores keeping MAX(best_score)');
+  check(lb.length === 2 && lb[0].nickname === 'Alice' && lb[0].best_score === 2500 && lb[0].avatar_id === 3 && lb[1].best_score === 1200 && lb[1].avatar_id === 9,
+    'D1 leaderboard returns sorted top scores with avatar_id keeping MAX(best_score)');
 
   // 3. Private Room create + WS upgrade + Lobby + Host promotion + Match + Sabotage
   const crRes = await worker.fetch(new Request('https://taboo.soujin.me/api/room/create', { method: 'POST' }), env);
@@ -174,11 +175,11 @@ function makeMockDB() {
 
   const roomDO = roomInstances.get(roomCode);
   const [s1, s2] = roomStates.get(roomCode).getWebSockets();
-  await roomDO.webSocketMessage(s1, JSON.stringify({ type: 'JOIN', nickname: 'Host1' }));
-  await roomDO.webSocketMessage(s2, JSON.stringify({ type: 'JOIN', nickname: 'Guest2' }));
+  await roomDO.webSocketMessage(s1, JSON.stringify({ type: 'JOIN', nickname: 'Host1', avatarId: 2 }));
+  await roomDO.webSocketMessage(s2, JSON.stringify({ type: 'JOIN', nickname: 'Guest2', avatarId: 11 }));
   const lobby1 = s1.last('LOBBY_STATE');
-  check(lobby1 && lobby1.players.length === 2 && lobby1.players[0].isHost && !lobby1.players[1].isHost,
-    'GameRoom broadcasts LOBBY_STATE with host assignment');
+  check(lobby1 && lobby1.players.length === 2 && lobby1.players[0].isHost && lobby1.players[0].avatarId === 2 && lobby1.players[1].avatarId === 11,
+    'GameRoom broadcasts LOBBY_STATE with host assignment and avatarId');
 
   // Non-host cannot start
   await roomDO.webSocketMessage(s2, JSON.stringify({ type: 'START_MATCH' }));
@@ -194,7 +195,7 @@ function makeMockDB() {
   await roomDO.webSocketMessage(s1, JSON.stringify({ type: 'SYNC_STATE', score: 1500, combo: 8 }));
   await roomDO.webSocketMessage(s2, JSON.stringify({ type: 'SYNC_STATE', score: 600, combo: 2 }));
   const liveLb = s2.last('LEADERBOARD_UPDATE').rankings;
-  check(liveLb[0].nickname === 'Host1' && liveLb[0].score === 1500, 'SYNC_STATE broadcasts sorted LEADERBOARD_UPDATE');
+  check(liveLb[0].nickname === 'Host1' && liveLb[0].score === 1500 && liveLb[0].avatarId === 2, 'SYNC_STATE broadcasts sorted LEADERBOARD_UPDATE with avatarId');
 
   await roomDO.webSocketMessage(s1, JSON.stringify({ type: 'TRIGGER_SABOTAGE' }));
   check(!!s2.last('FORCE_SHIFT') && !s1.last('FORCE_SHIFT'), 'TRIGGER_SABOTAGE sends FORCE_SHIFT only to rivals');

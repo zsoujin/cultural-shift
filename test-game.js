@@ -38,9 +38,9 @@ global.performance = { now: () => now };
 const realNow = Date.now; let fakeDate = realNow();
 Date.now = () => fakeDate;
 
-require('./public/data.js'); require('./public/icons.js'); require('./public/deck.js'); require('./public/i18n.js');
+require('./public/data.js'); require('./public/icons.js'); require('./public/avatars.js'); require('./public/deck.js'); require('./public/i18n.js');
 require('./public/app.js');
-const { S, startRun, sort, Deck, I18N, setLang, setMuted, onNickInput, commitNick } = window.__cs;
+const { S, startRun, sort, Deck, I18N, AVATARS, setLang, setMuted, setAvatar, onNickInput, commitNick } = window.__cs;
 const data = window.GAME_DATA;
 
 let failures = 0;
@@ -137,6 +137,12 @@ const activeId = S.cardIds[0];
 const scoreBefore = S.score;
 sort(data.rules[S.ctx.id][activeId].accept ? 'right' : 'left');
 check(S.score > scoreBefore && S.ctxIdx === 1 && S.shifting, 'active card is scored first, then Context Shift triggers immediately after');
+
+// Avatar persistence & 12-avatar library checks
+check(AVATARS && AVATARS.COUNT === 12, '12 geometric SVG avatars defined');
+check(lsMap.has('taboo_avatar_id'), 'default avatarId persisted under taboo_avatar_id');
+setAvatar(7);
+check(lsMap.get('taboo_avatar_id') === '7', 'setAvatar updates taboo_avatar_id');
 
 console.log(failures ? failures + ' FAILED' : 'GAME SMOKE TEST PASSED');
 process.exit(failures ? 1 : 0);

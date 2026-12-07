@@ -35,6 +35,11 @@ function cleanNickname(raw, maxLen = 16) {
   return s || 'AGENT_' + (1000 + randomInt(9000));
 }
 
+function cleanAvatarId(raw) {
+  const n = Number(raw);
+  return Number.isInteger(n) && n >= 0 && n < 12 ? n : 0;
+}
+
 function generateRoomCode(existing) {
   for (let attempt = 0; attempt < 100; attempt++) {
     let code = '';
@@ -59,7 +64,7 @@ export default {
     if (pathname === '/api/leaderboard' && request.method === 'GET') {
       try {
         const { results } = await env.DB.prepare(
-          'SELECT player_id, nickname, best_score FROM leaderboard ORDER BY best_score DESC LIMIT 15'
+          'SELECT player_id, nickname, best_score, COALESCE(avatar_id, 0) AS avatar_id FROM leaderboard ORDER BY best_score DESC LIMIT 15'
         ).all();
         return json({ leaderboard: results || [] });
       } catch (e) {
@@ -79,15 +84,17 @@ export default {
         return json({ error: 'Invalid score' }, 400);
       }
       const nickname = cleanNickname(body?.nickname, 16);
+      const avatarId = cleanAvatarId(body?.avatarId);
       try {
         await env.DB.prepare(
-          `INSERT INTO leaderboard (player_id, nickname, best_score, updated_at)
-           VALUES (?1, ?2, ?3, datetime('now'))
+          `INSERT INTO leaderboard (player_id, nickname, best_score, avatar_id, updated_at)
+           VALUES (?1, ?2, ?3, ?4, datetime('now'))
            ON CONFLICT(player_id) DO UPDATE SET
              nickname = excluded.nickname,
              best_score = MAX(leaderboard.best_score, excluded.best_score),
+             avatar_id = excluded.avatar_id,
              updated_at = excluded.updated_at`
-        ).bind(playerId, nickname, score).run();
+        ).bind(playerId, nickname, score, avatarId).run();
         return json({ ok: true });
       } catch (e) {
         return json({ error: 'Database error' }, 500);
@@ -294,6 +301,7 @@ export class GameRoom {
         list.push({
           id: p.id,
           nickname: p.nickname,
+          avatarId: cleanAvatarId(p.avatarId),
           score: p.score,
           combo: p.combo,
           disconnected: false
@@ -360,7 +368,7 @@ export class GameRoom {
       hostId: this.meta.hostId,
       startsAt: this.meta.lobbyEndsAt,
       serverNow: Date.now(),
-      players: inLobby.map(({ p }) => ({ id: p.id, nickname: p.nickname, isHost: p.isHost }))
+      players: inLobby.map(({ p }) => ({ id: p.id, nickname: p.nickname, avatarId: cleanAvatarId(p.avatarId), isHost: p.isHost }))
     };
     for (const { ws } of inLobby) this.send(ws, msg);
   }
@@ -475,6 +483,7 @@ export class GameRoom {
     this.setPlayer(server, {
       id,
       nickname: 'AGENT',
+      avatarId: 0,
       score: 0,
       combo: 1,
       isHost: false,
@@ -510,6 +519,7 @@ export class GameRoom {
         }).length;
         if (!p.inLobby && activeCount >= MAX_PLAYERS) return err('Room is full');
         p.nickname = cleanNickname(m.nickname, 16);
+        p.avatarId = cleanAvatarId(m.avatarId);
         p.inLobby = true;
         p.playing = false;
         p.finished = false;
@@ -590,6 +600,7 @@ export class GameRoom {
         this.meta.disconnected.push({
           id: p.id,
           nickname: p.nickname,
+          avatarId: cleanAvatarId(p.avatarId),
           score: p.score,
           combo: p.combo,
           disconnected: true
