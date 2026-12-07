@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0A0A0A">
+<title>Cultural Shift</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Manrope:wght@600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="frame"></div>
+<div id="app">
+  <header id="hud">
+    <div class="stat"><small>SCORE</small><b id="score">0</b></div>
+    <div class="stat" id="timer"><b id="time">30.0</b></div>
+    <div class="stat" id="right"><small>BEST <span id="best">0</span></small><span id="combo">x1</span></div>
+  </header>
+  <div id="streakbar"><div id="streakfill"></div></div>
+  <div id="pbrow">
+    <div id="pb"><span id="pblabel">PERSONAL BEST</span><span id="pbval"></span></div>
+    <div id="pbtrack"><div id="pbfill"></div></div>
+  </div>
+  <div id="bannerwrap"><div id="banner">CONTEXT: --</div></div>
+  <main id="stage">
+    <ol id="lb" class="hidden"></ol>
+    <div id="cd" class="hidden"></div>
+    <div id="toast"><span></span></div>
+    <div id="flash"></div>
+  </main>
+  <footer id="hint">
+    <span class="l">← TABOO<kbd>A</kbd></span>
+    <span class="r"><kbd>D</kbd>NORM →</span>
+  </footer>
+
+  <div id="overlay">
+    <!-- MENU -->
+    <section id="s-menu" class="screen">
+      <h1>Cultural<br><em>Shift</em></h1>
+      <label class="field"><span>NICKNAME</span><input id="nick" maxlength="12" autocomplete="off" spellcheck="false"></label>
+      <button id="btnSolo" class="btn primary">SOLO RUN</button>
+      <div class="row">
+        <button id="btnPublic" class="btn">PUBLIC MATCH</button>
+        <button id="btnCreate" class="btn">CREATE ROOM</button>
+      </div>
+      <div class="row">
+        <input id="code" maxlength="4" placeholder="CODE" autocomplete="off" spellcheck="false">
+        <button id="btnJoin" class="btn">JOIN</button>
+      </div>
+      <div id="menuMsg" class="msg"></div>
+      <p>Sort each gesture into <b style="color:#00E676">NORM</b> (right) or <b style="color:#FF1744">TABOO</b> (left) for the active culture. The rule changes mid-run.</p>
+      <div class="sub">← / A TABOO · → / D NORM · SPACE RETRY · SWIPE OR TAP SIDES</div>
+    </section>
+
+    <!-- LOBBY -->
+    <section id="s-lobby" class="screen">
+      <div class="sub" id="lobbyKind">PRIVATE ROOM</div>
+      <div id="roomcode">ROOM: ----</div>
+      <button id="btnCopy" class="btn">COPY CODE</button>
+      <ul id="plist"></ul>
+      <div id="lobbyInfo" class="sub"></div>
+      <button id="btnStart" class="btn primary">START MATCH</button>
+      <button id="btnLeaveLobby" class="btn ghost">LEAVE</button>
+    </section>
+
+    <!-- RESULTS (solo game over + multiplayer podium) -->
+    <section id="s-results" class="screen">
+      <div id="result"></div>
+      <ol id="podium"></ol>
+      <div id="recapwrap">
+        <div class="sub">REVIEW YOUR MISTAKES</div>
+        <ul id="recap"></ul>
+      </div>
+      <button id="retry" class="btn primary">RETRY</button>
+      <button id="leave" class="btn ghost">MENU</button>
+    </section>
+  </div>
+</div>
+<script src="data.js"></script>
+<script src="icons.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
