@@ -2,29 +2,22 @@
   'use strict';
   const DATA = window.GAME_DATA;
   const ITEMS = Object.fromEntries(DATA.items.map(i => [i.id, i]));
-  const CTXS = DATA.contexts;
+  const CTX_BY_ID = Object.fromEntries(DATA.contexts.map(c => [c.id, c]));
+  const RULES = DATA.rules || Object.fromEntries(DATA.contexts.map(c => [c.id, c.rules]));
+  const I18N = window.I18N;
+  const t = (k, v) => I18N.t(k, v);
+  const loc = obj => I18N.loc(obj);
 
   // ---- Tunables ----
   const START_TIME = 30, GOOD_BONUS = 0.3, BAD_PENALTY = 3.0;
   const MP_PENALTY = 150, MP_DURATION = 45000;
   const SHIFT_EVERY_S = 10, SHIFT_EVERY_CARDS = 12, SHIFT_DUR = 0.8, SHIFT_SLOW = 0.3;
   const CARD_TIME = { 1: 3.0, 2: 2.5, 4: 2.0, 8: 1.5 };
-  const BEST_KEY = 'culturalShift.best', NICK_KEY = 'culturalShift.nick';
+  const BEST_KEY = 'culturalShift.best';
+  const NICK_KEY = I18N.KEYS.nick, LEGACY_NICK_KEY = 'culturalShift.nick', MUTED_KEY = I18N.KEYS.muted;
 
-  // ---- Seeded RNG (Mulberry32) ----
-  function mulberry32(a) {
-    return function () {
-      a |= 0; a = (a + 0x6D2B79F5) | 0;
-      let t = Math.imul(a ^ (a >>> 15), 1 | a);
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-  }
-  function hashSeed(seed, k) {
-    let h = ((seed >>> 0) ^ Math.imul(k + 1, 0x9E3779B1)) >>> 0;
-    h = Math.imul(h ^ (h >>> 16), 0x85ebca6b); h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
-    return (h ^ (h >>> 16)) >>> 0;
-  }
+  // Seeded RNG (Mulberry32) and the smart deck live in deck.js (shared, deterministic).
+  const Deck = window.Deck;
   const newSeed = () => (crypto.getRandomValues(new Uint32Array(1))[0] % 2147483646) + 1;
 
   const $ = id => document.getElementById(id);
@@ -32,41 +25,61 @@
   ['app', 'frame', 'score', 'time', 'timer', 'best', 'combo', 'streakfill', 'pbrow', 'pbfill', 'pbval', 'pblabel', 'banner',
     'stage', 'toast', 'flash', 'overlay', 'result', 'retry', 'leave', 'lb', 'cd', 'podium', 'recap', 'recapwrap',
     'nick', 'code', 'btnSolo', 'btnPublic', 'btnCreate', 'btnJoin', 'menuMsg', 'roomcode', 'plist', 'lobbyInfo', 'lobbyKind',
-    'btnCopy', 'btnStart', 'btnLeaveLobby'].forEach(id => el[id] = $(id));
+    'btnCopy', 'btnStart', 'btnLeaveLobby', 'btnProfile', 'profileModal', 'profNick', 'btnMute', 'btnProfClose',
+    'langBtns', 'menuBlurb', 'controlsHint', 'lblScore', 'lblBest', 'hintL', 'hintR', 'recapTitle'].forEach(id => el[id] = $(id));
   const screens = { menu: $('s-menu'), lobby: $('s-lobby'), results: $('s-results') };
   function showScreen(name) {
     el.overlay.classList.toggle('hidden', !name);
     Object.keys(screens).forEach(k => screens[k].classList.toggle('hidden', k !== name));
+    if (el.btnProfile) el.btnProfile.classList.toggle('hidden', name !== 'menu' && name !== 'results');
   }
 
   let best = 0;
   try { best = parseInt(localStorage.getItem(BEST_KEY), 10) || 0; } catch (e) {}
   let nick = '';
-  try { nick = localStorage.getItem(NICK_KEY) || ''; } catch (e) {}
+  try { nick = localStorage.getItem(NICK_KEY) || localStorage.getItem(LEGACY_NICK_KEY) || ''; } catch (e) {}
   if (!nick) nick = 'AGENT_' + String(1000 + Math.floor(Math.random() * 9000));
+  try { localStorage.setItem(NICK_KEY, nick); } catch (e) {}
   el.nick.value = nick;
-  const getNick = () => {
-    const n = el.nick.value.replace(/[^\w \-]/g, '').trim().slice(0, 12) || nick;
+  if (el.profNick) el.profNick.value = nick;
+
+  const cleanNick = raw => String(raw == null ? '' : raw).replace(/[^\p{L}\p{N} _-]/gu, '').trim().slice(0, 12);
+  function setNick(val) {
+    const n = cleanNick(val) || nick;
+    nick = n;
+    if (el.nick && el.nick.value !== n) el.nick.value = n;
+    if (el.profNick && el.profNick.value !== n) el.profNick.value = n;
     try { localStorage.setItem(NICK_KEY, n); } catch (e) {}
     return n;
-  };
+  }
+  const getNick = () => setNick(el.nick ? el.nick.value : nick);
+
+  let muted = false;
+  try { muted = localStorage.getItem(MUTED_KEY) === '1'; } catch (e) {}
+  function setMuted(val) {
+    muted = !!val;
+    try { localStorage.setItem(MUTED_KEY, muted ? '1' : '0'); } catch (e) {}
+    updateProfileControls();
+  }
 
   // ---- Audio ----
   let actx = null;
   function audio() {
+    if (muted) return null;
     if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
     if (actx.state === 'suspended') actx.resume();
     return actx;
   }
   function tone(freq, dur, type, vol, when = 0, endFreq) {
+    if (muted) return;
     const a = audio(); if (!a) return;
-    const t = a.currentTime + when, o = a.createOscillator(), g = a.createGain();
-    o.type = type; o.frequency.setValueAtTime(freq, t);
-    if (endFreq) o.frequency.exponentialRampToValueAtTime(endFreq, t + dur);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(vol, t + 0.008);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.02);
+    const t0 = a.currentTime + when, o = a.createOscillator(), g = a.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t0);
+    if (endFreq) o.frequency.exponentialRampToValueAtTime(endFreq, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol, t0 + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g).connect(a.destination); o.start(t0); o.stop(t0 + dur + 0.02);
   }
   const SCALE = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21, 23, 24];
   const sfx = {
@@ -122,57 +135,34 @@
   };
 
   // ---- Game state ----
-  const S = { mode: 'menu', multi: false, awaiting: false, seed: 1, ctxRng: null, ctxSeq: [], cardRng: null, ctxIdx: 0,
+  const S = { mode: 'menu', multi: false, awaiting: false, seed: 1, deck: null, cardIds: [], shownIds: [], ctxIdx: 0,
     time: START_TIME, score: 0, streak: 0, mult: 1, ctx: null, prevCtx: null, ctxElapsed: 0, cardsInCtx: 0,
-    shifting: false, shiftLeft: 0, cardLeft: 0, cardLimit: 3, recent: [], lastSide: [], mistakes: [],
+    shifting: false, shiftLeft: 0, cardLeft: 0, cardLimit: 3, mistakes: [],
     startLocal: 0, endLocal: 0, rankings: [], finalRankings: null, lastCd: 0 };
   let cur = null;
   let drag = { active: false, id: null, sx: 0, x: 0, moved: false };
   const flyers = [];
-  let toastTimer = 0, last = performance.now(), finalizeTimer = 0;
+  let toastTimer = 0, last = performance.now(), finalizeTimer = 0, profileOpen = false;
 
   const multOf = st => st >= 15 ? 8 : st >= 10 ? 4 : st >= 5 ? 2 : 1;
 
-  // ---- Seeded deck ----
-  function ctxAt(k) {
-    while (S.ctxSeq.length <= k) {
-      const prev = S.ctxSeq[S.ctxSeq.length - 1];
-      const pool = CTXS.filter(c => c !== prev);
-      S.ctxSeq.push(pool[Math.floor(S.ctxRng() * pool.length)]);
-    }
-    return S.ctxSeq[k];
-  }
-  // Card k's stream depends only on (seed, ctxIdx) so every player sees the same cards in the same context.
+  // ---- Smart deck (see deck.js): contexts and cards are a pure function of the seed ----
   function setContext(k) {
-    S.ctxIdx = k; S.prevCtx = S.ctx; S.ctx = ctxAt(k);
-    S.cardRng = mulberry32(hashSeed(S.seed, k));
-    S.recent = []; S.lastSide = []; S.cardsInCtx = 0; S.ctxElapsed = 0;
+    S.ctxIdx = k; S.prevCtx = S.ctx; S.ctx = S.deck.ctx(k); S.cardIds = S.deck.cards(k);
+    S.cardsInCtx = 0; S.ctxElapsed = 0;
     applyTheme(S.ctx);
   }
   function applyTheme(ctx) {
+    if (!ctx) { el.banner.textContent = t('contextPrefix') + ' --'; return; }
     const c = ctx.color || '#FFFFFF';
     const n = parseInt(c.slice(1), 16), lum = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
     const root = document.documentElement.style;
     root.setProperty('--accent', c); root.setProperty('--ink', lum > 0.55 ? '#000' : '#fff');
-    el.banner.textContent = 'CONTEXT: ' + ctx.label;
+    el.banner.textContent = t('contextPrefix') + ' ' + loc(ctx.label);
   }
-  const rnd = a => a[Math.floor(S.cardRng() * a.length)];
-
   function pickItem() {
-    const rules = S.ctx.rules;
-    let ids = Object.keys(rules).filter(id => !S.recent.includes(id));
-    if (!ids.length) ids = Object.keys(rules);
-    if (S.cardsInCtx === 0 && S.prevCtx) {
-      const flipped = ids.filter(id => S.prevCtx.rules[id] && S.prevCtx.rules[id].accept !== rules[id].accept);
-      if (flipped.length && S.cardRng() < 0.8) ids = flipped;
-    }
-    const ls = S.lastSide;
-    if (ls.length >= 2 && ls[0] === ls[1]) {
-      const opp = ids.filter(id => rules[id].accept !== ls[0]);
-      if (opp.length) ids = opp;
-    }
-    const id = rnd(ids);
-    S.recent.push(id); if (S.recent.length > 4) S.recent.shift();
+    const id = S.cardIds[Math.min(S.cardsInCtx, S.cardIds.length - 1)];
+    S.shownIds.push(id);
     return ITEMS[id];
   }
 
@@ -180,9 +170,9 @@
   function buildCard(item) {
     const wrap = document.createElement('div'); wrap.className = 'wrap';
     wrap.innerHTML = '<div class="card pop"><div class="bar"></div>' + ICON(item.icon) + '<div class="label"></div></div>';
-    wrap.querySelector('.label').textContent = item.title;
+    wrap.querySelector('.label').textContent = loc(item.title);
     el.stage.appendChild(wrap);
-    return { item, rule: S.ctx.rules[item.id], ctxLabel: S.ctx.label, wrap, bar: wrap.querySelector('.bar'), x: 0 };
+    return { item, rule: RULES[S.ctx.id][item.id], ctxId: S.ctx.id, wrap, bar: wrap.querySelector('.bar'), x: 0 };
   }
   function spawn() {
     cur = buildCard(pickItem());
@@ -211,15 +201,19 @@
   }
 
   // ---- Run lifecycle ----
-  // opts: { seed, multi, startLocal (ms epoch, local clock) }
   function startRun(opts) {
+    showProfile(false);
     clearTimeout(finalizeTimer);
     clearCards();
     const seed = opts.seed || newSeed();
-    Object.assign(S, { multi: !!opts.multi, seed, ctxRng: mulberry32(seed), ctxSeq: [], ctx: null, prevCtx: null, ctxIdx: 0,
+    rememberSoloRun();   // an abandoned solo run still feeds the cross-run cooldown
+    // Multiplayer decks must be identical for everyone, so only solo runs inherit the cross-run cooldown.
+    Object.assign(S, { multi: !!opts.multi, seed, deck: Deck.create(window.GAME_DATA, seed, opts.multi ? [] : Deck.getCarry()),
+      shownIds: [], ctx: null, prevCtx: null, ctxIdx: 0,
       time: opts.multi ? MP_DURATION / 1000 : START_TIME, score: 0, streak: 0, mult: 1, shifting: false, shiftLeft: 0,
       mistakes: [], finalRankings: null, rankings: [], lastCd: 0, awaiting: false });
     setContext(0);
+    rememberedRun = S.multi;
     drag.active = false;
     el.toast.classList.remove('show');
     el.pbrow.classList.toggle('hidden', S.multi);
@@ -260,7 +254,6 @@
     if (S.mode !== 'play' || S.shifting || !cur) return;
     const c = cur; cur = null;
     const ok = (dir === 'right') === c.rule.accept;
-    S.lastSide.unshift(c.rule.accept); S.lastSide.length = Math.min(S.lastSide.length, 2);
     fly(c, dir, ok);
     S.cardsInCtx++;
     if (ok) {
@@ -269,7 +262,11 @@
       const nm = multOf(S.streak);
       if (nm !== S.mult) {
         S.mult = nm; popCombo();
-        if (nm === 8 && S.multi) { markDirty(true); Net.send('TRIGGER_SABOTAGE', { roomCode: Net.room && Net.room.roomCode }); toast('SABOTAGE SENT!', true); }
+        if (nm === 8 && S.multi) {
+          markDirty(true);
+          Net.send('TRIGGER_SABOTAGE', { roomCode: Net.room && Net.room.roomCode });
+          toast(t('sabotageSent'), true);
+        }
       }
       sfx.blip(S.streak);
     } else mistake(c, 'WRONG');
@@ -280,12 +277,17 @@
 
   function mistake(c, tag) {
     S.streak = 0; S.mult = 1;
-    S.mistakes.push({ ctx: c.ctxLabel, title: c.item.title, verdict: c.rule.accept ? 'NORM' : 'TABOO', note: c.rule.note });
+    const ctxObj = CTX_BY_ID[c.ctxId];
+    const verdict = c.rule.accept ? t('norm') : t('taboo');
+    S.mistakes.push({
+      ctxId: c.ctxId, itemId: c.item.id, accept: c.rule.accept,
+      ctx: loc(ctxObj.label), title: loc(c.item.title), verdict, note: loc(c.rule.note)
+    });
     let pen = '';
     if (S.multi) { S.score = Math.max(0, S.score - MP_PENALTY); pen = ' (-' + MP_PENALTY + ')'; }
     else S.time -= BAD_PENALTY;
     sfx.error(); flashRed(); shake();
-    toast((tag === 'SLOW' ? 'TOO SLOW: ' : '') + c.item.title + ' = ' + c.rule.note + ' (' + (c.rule.accept ? 'NORM' : 'TABOO') + ')' + pen);
+    toast((tag === 'SLOW' ? t('tooSlow') + ' ' : '') + loc(c.item.title) + ' = ' + loc(c.rule.note) + ' (' + verdict + ')' + pen);
     if (!S.multi && S.time <= 0) { S.time = 0; gameOver(); }
   }
 
@@ -315,20 +317,30 @@
     ul.innerHTML = '';
     const seen = new Set(), picks = [];
     for (let i = S.mistakes.length - 1; i >= 0 && picks.length < 3; i--) {
-      const m = S.mistakes[i], key = m.ctx + m.title;
+      const m = S.mistakes[i], key = m.ctxId + '|' + m.itemId;
       if (!seen.has(key)) { seen.add(key); picks.push(m); }
     }
-    if (!picks.length) { const li = document.createElement('li'); li.className = 'none'; li.textContent = 'FLAWLESS - NO MISTAKES'; ul.appendChild(li); return; }
+    if (!picks.length) {
+      const li = document.createElement('li'); li.className = 'none'; li.textContent = t('flawless'); ul.appendChild(li); return;
+    }
     picks.forEach(m => {
+      const ctxObj = CTX_BY_ID[m.ctxId], itemObj = ITEMS[m.itemId], ruleObj = RULES[m.ctxId][m.itemId];
       const li = document.createElement('li');
-      li.textContent = m.ctx + ': ' + m.title + ' \u2192 ' + m.verdict;
-      const s = document.createElement('small'); s.textContent = m.note; li.appendChild(s);
+      li.textContent = loc(ctxObj.label) + ': ' + loc(itemObj.title) + ' \u2192 ' + (m.accept ? t('norm') : t('taboo'));
+      const s = document.createElement('small'); s.textContent = loc(ruleObj.note); li.appendChild(s);
       ul.appendChild(li);
     });
   }
 
+  let rememberedRun = true;
+  function rememberSoloRun() {
+    if (!rememberedRun && !S.multi) Deck.remember(S.shownIds);
+    rememberedRun = true;
+  }
+
   function gameOver() {
     clearCards(); sfx.over();
+    rememberSoloRun();
     S.mode = 'over'; el.cd.classList.add('hidden');
     if (S.multi) {
       markDirty(true);
@@ -352,35 +364,35 @@
     if (!S.multi) {
       const nb = S.score > best;
       if (nb) { best = S.score; try { localStorage.setItem(BEST_KEY, String(best)); } catch (e) {} }
-      el.result.innerHTML = '<div class="sub">FINAL SCORE</div><div class="big">' + S.score + '</div>' +
-        (nb ? '<div class="nb">NEW PERSONAL BEST</div>' : '<div class="sub">BEST ' + best + '</div>');
+      el.result.innerHTML = '<div class="sub">' + t('finalScore') + '</div><div class="big">' + S.score + '</div>' +
+        (nb ? '<div class="nb">' + t('newPersonalBest') + '</div>' : '<div class="sub">' + t('best') + ' ' + best + '</div>');
       el.podium.classList.add('hidden');
-      el.retry.textContent = 'RETRY'; el.leave.textContent = 'MENU'; el.retry.disabled = false;
+      el.retry.textContent = t('retry'); el.leave.textContent = t('menu'); el.retry.disabled = false;
       return;
     }
     el.podium.classList.remove('hidden');
     const ranks = S.finalRankings;
-    el.result.innerHTML = '<div class="sub">' + (ranks ? 'FINAL STANDINGS' : 'FINALIZING...') + '</div><div class="big">' + S.score + '</div>';
+    el.result.innerHTML = '<div class="sub">' + (ranks ? t('finalStandings') : t('finalizing')) + '</div><div class="big">' + S.score + '</div>';
     el.podium.innerHTML = '';
     (ranks || []).forEach((r, i) => {
       const li = document.createElement('li');
       if (i === 0) li.classList.add('win'); if (r.id === Net.id) li.classList.add('me');
       const a = document.createElement('span'); a.className = 'rk'; a.textContent = '#' + (i + 1);
-      const b = document.createElement('span'); b.className = 'nm'; b.textContent = (i === 0 ? '\u2605 ' : '') + r.nickname + (r.disconnected ? ' (left)' : '');
+      const b = document.createElement('span'); b.className = 'nm'; b.textContent = (i === 0 ? '\u2605 ' : '') + r.nickname + (r.disconnected ? ' ' + t('leftTag') : '');
       const c = document.createElement('span'); c.textContent = r.score;
       li.append(a, b, c); el.podium.appendChild(li);
     });
-    el.retry.textContent = 'PLAY AGAIN'; el.leave.textContent = 'LEAVE';
+    el.retry.textContent = t('playAgain'); el.leave.textContent = t('leave');
     el.retry.disabled = !ranks || !Net.ws;
   }
 
   // ---- HUD ----
   let lastHud = '';
   function hud(force) {
-    const t = Math.max(0, S.time);
-    el.time.textContent = t.toFixed(1);
-    el.timer.classList.toggle('low', t < 8 && (S.mode === 'play'));
-    const sig = S.score + '|' + S.mult + '|' + S.streak + '|' + best + '|' + S.multi;
+    const tm = Math.max(0, S.time);
+    el.time.textContent = tm.toFixed(1);
+    el.timer.classList.toggle('low', tm < 8 && (S.mode === 'play'));
+    const sig = S.score + '|' + S.mult + '|' + S.streak + '|' + best + '|' + S.multi + '|' + I18N.getLang();
     if (force || sig !== lastHud) {
       lastHud = sig;
       el.score.textContent = S.score;
@@ -390,9 +402,9 @@
       if (best > 0) {
         const p = Math.min(100, S.score / best * 100), beat = S.score > best;
         el.pbfill.style.width = p + '%'; el.pbfill.classList.toggle('beat', S.score >= best && S.score > 0);
-        el.pblabel.textContent = beat ? 'NEW PERSONAL BEST!' : 'PERSONAL BEST';
+        el.pblabel.textContent = beat ? t('newPersonalBest') : t('personalBest');
         el.pbval.textContent = Math.min(S.score, best) + ' / ' + best;
-      } else { el.pbfill.style.width = '100%'; el.pbfill.classList.add('beat'); el.pblabel.textContent = 'NO BEST YET - SET ONE'; el.pbval.textContent = ''; }
+      } else { el.pbfill.style.width = '100%'; el.pbfill.classList.add('beat'); el.pblabel.textContent = t('noBestYet'); el.pbval.textContent = ''; }
       if (S.multi) renderLB();
     }
   }
@@ -414,7 +426,7 @@
       const c = document.createElement('span'); c.textContent = r.score;
       li.append(a, b, c); el.lb.appendChild(li);
     });
-    if (Net.offline) { const li = document.createElement('li'); li.textContent = 'OFFLINE'; el.lb.appendChild(li); }
+    if (Net.offline) { const li = document.createElement('li'); li.textContent = t('offline'); el.lb.appendChild(li); }
   }
 
   // ---- Main loop ----
@@ -466,30 +478,31 @@
     Net.room = m; Net.sync(m.serverNow);
     S.mode = 'lobby'; S.awaiting = false;
     showScreen('lobby');
-    el.roomcode.textContent = m.isPublic ? 'PUBLIC LOBBY' : 'ROOM: ' + m.roomCode;
-    el.roomcode.style.fontSize = m.isPublic ? 'clamp(32px, 9vw, 64px)' : '';
+    el.roomcode.textContent = m.isPublic ? t('publicLobby') : t('roomPrefix') + ' ' + m.roomCode;
+    el.roomcode.style.fontSize = m.isPublic ? 'clamp(28px, 8vw, 56px)' : '';
     el.btnCopy.classList.toggle('hidden', m.isPublic);
-    el.lobbyKind.textContent = m.isPublic ? 'PUBLIC MATCHMAKING' : 'PRIVATE ROOM \u00B7 SHARE THE CODE';
+    el.btnCopy.textContent = t('copyCode');
+    el.lobbyKind.textContent = m.isPublic ? t('publicMatchmaking') : t('privateRoom');
     el.plist.innerHTML = '';
     m.players.forEach(p => {
       const li = document.createElement('li');
       if (p.isHost) li.classList.add('host'); if (p.id === Net.id) li.classList.add('me');
-      li.textContent = (p.isHost ? '[HOST] ' : '') + p.nickname + (p.id === Net.id ? ' (you)' : '');
+      li.textContent = (p.isHost ? t('hostTag') + ' ' : '') + p.nickname + (p.id === Net.id ? ' ' + t('youTag') : '');
       el.plist.appendChild(li);
     });
     const amHost = m.hostId === Net.id;
     el.btnStart.classList.toggle('hidden', m.isPublic);
     el.btnStart.disabled = !amHost;
-    el.btnStart.textContent = amHost ? 'START MATCH' : 'WAITING FOR HOST';
+    el.btnStart.textContent = amHost ? t('startMatch') : t('waitingHost');
     updateLobbyCountdown();
   }
   function updateLobbyCountdown() {
     const m = Net.room; if (!m) return;
     let txt;
     if (m.isPublic) {
-      if (m.startsAt) txt = 'MATCH STARTS IN ' + Math.max(0, Math.ceil((m.startsAt - Net.now()) / 1000)) + 's';
-      else txt = 'WAITING FOR PLAYERS... (' + m.players.length + '/2 MIN)';
-    } else txt = m.players.length + ' PLAYER' + (m.players.length === 1 ? '' : 'S') + ' CONNECTED';
+      if (m.startsAt) txt = t('matchStartsIn', { s: Math.max(0, Math.ceil((m.startsAt - Net.now()) / 1000)) });
+      else txt = t('waitingPlayers', { n: m.players.length });
+    } else txt = m.players.length === 1 ? t('playerConnectedOne') : t('playersConnected', { n: m.players.length });
     if (el.lobbyInfo.textContent !== txt) el.lobbyInfo.textContent = txt;
   }
 
@@ -504,9 +517,12 @@
 
   async function mpAction(type, payload) {
     audio();
-    el.menuMsg.style.color = ''; el.menuMsg.textContent = 'CONNECTING...';
+    el.menuMsg.style.color = ''; el.menuMsg.textContent = t('connecting');
     const ok = await Net.connect();
-    if (!ok) { el.menuMsg.textContent = 'SERVER OFFLINE - PLAYING SOLO'; Net.offline = true; setTimeout(() => { if (S.mode === 'menu') startRun({ multi: false }); }, 900); return; }
+    if (!ok) {
+      el.menuMsg.textContent = t('serverOfflineSolo'); Net.offline = true;
+      setTimeout(() => { if (S.mode === 'menu') startRun({ multi: false }); }, 900); return;
+    }
     el.menuMsg.textContent = '';
     S.awaiting = true;
     Net.send(type, payload);
@@ -529,7 +545,10 @@
         S.rankings = m.rankings; if (S.multi && S.mode !== 'menu') renderLB();
         break;
       case 'FORCE_SHIFT':
-        if (S.multi && S.mode === 'play' && !S.shifting) { toast((m.from || 'RIVAL') + ' SABOTAGED YOU!'); startShift(); }
+        if (S.multi && S.mode === 'play' && !S.shifting) {
+          toast(t('sabotagedBy', { name: m.from || t('rival') }));
+          startShift();
+        }
         break;
       case 'MATCH_END':
         if (S.multi && (S.mode === 'over' || S.mode === 'play')) {
@@ -539,26 +558,85 @@
         break;
       case 'ERROR':
         S.awaiting = false;
-        if (S.mode === 'menu') { el.menuMsg.style.color = ''; el.menuMsg.textContent = (m.message || 'ERROR').toUpperCase(); }
-        else if (S.mode === 'lobby') el.lobbyInfo.textContent = (m.message || 'ERROR').toUpperCase();
+        if (S.mode === 'menu') { el.menuMsg.style.color = ''; el.menuMsg.textContent = I18N.translateServerError(m.message); }
+        else if (S.mode === 'lobby') el.lobbyInfo.textContent = I18N.translateServerError(m.message);
         break;
     }
   }
   function onDisconnect() {
-    if (S.mode === 'lobby' || S.awaiting) { toMenu('CONNECTION LOST - TRY AGAIN OR PLAY SOLO'); return; }
+    if (S.mode === 'lobby' || S.awaiting) { toMenu(t('connectionLost')); return; }
     if (S.multi) {   // keep playing the seeded run locally; results fall back to local score
       Net.offline = true; renderLB();
       if (S.mode === 'over' && !S.finalRankings) { S.finalRankings = localRankings(); showResults(); }
     }
   }
 
+  // ---- Profile modal & live i18n ----
+  function updateProfileControls() {
+    if (el.langBtns && el.langBtns.querySelectorAll) {
+      const active = I18N.getLang();
+      el.langBtns.querySelectorAll('[data-lang]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.lang === active);
+      });
+    }
+    if (el.btnMute) {
+      el.btnMute.textContent = muted ? t('soundOff') : t('soundOn');
+      el.btnMute.classList.toggle('muted', muted);
+    }
+  }
+
+  function showProfile(open) {
+    profileOpen = !!open;
+    if (!el.profileModal) return;
+    el.profileModal.classList.toggle('hidden', !profileOpen);
+    if (profileOpen) {
+      if (el.profNick) el.profNick.value = nick;
+      updateProfileControls();
+    } else if (el.profNick) {
+      setNick(el.profNick.value);
+    }
+  }
+
+  function applyI18n() {
+    if (typeof document !== 'undefined' && document.documentElement) {
+      document.documentElement.lang = I18N.getLang();
+    }
+    if (typeof document !== 'undefined' && document.querySelectorAll) {
+      document.querySelectorAll('[data-i18n]').forEach(node => { node.textContent = t(node.dataset.i18n); });
+      document.querySelectorAll('[data-i18n-placeholder]').forEach(node => { node.placeholder = t(node.dataset.i18nPlaceholder); });
+    }
+    if (el.menuBlurb) el.menuBlurb.innerHTML = t('menuBlurb');
+    if (el.controlsHint) el.controlsHint.textContent = t('controlsHint');
+    if (el.hintL) el.hintL.innerHTML = '← ' + t('taboo') + '<kbd>A</kbd>';
+    if (el.hintR) el.hintR.innerHTML = '<kbd>D</kbd>' + t('norm') + ' →';
+    if (el.btnProfile) el.btnProfile.textContent = t('profileBtn');
+    if (el.recapTitle) el.recapTitle.textContent = t('mistakeRecap');
+    updateProfileControls();
+    applyTheme(S.ctx);
+    if (cur && cur.wrap && cur.wrap.querySelector) {
+      const lbl = cur.wrap.querySelector('.label');
+      if (lbl) lbl.textContent = loc(cur.item.title);
+    }
+    if (S.mode === 'lobby' && Net.room) renderLobby(Net.room);
+    if (S.mode === 'over') showResults();
+    hud(true);
+  }
+
+  function setLang(lang) {
+    I18N.setLang(lang);
+    applyI18n();
+  }
+
   // ---- Input ----
   const typing = e => e.target && e.target.tagName === 'INPUT';
   window.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && profileOpen) { e.preventDefault(); showProfile(false); return; }
     if (typing(e)) {
       if (e.key === 'Enter' && e.target === el.code) el.btnJoin.click();
+      if (e.key === 'Enter' && e.target === el.profNick) showProfile(false);
       return;
     }
+    if (profileOpen) return;
     if (e.repeat) return;
     const k = e.key;
     if (k === ' ' || k === 'Spacebar') {
@@ -597,13 +675,26 @@
   el.stage.addEventListener('pointercancel', () => { if (drag.active) { drag.active = false; tint(0); } });
   document.addEventListener('contextmenu', e => e.preventDefault());
 
-  // Menu / lobby / results buttons
+  // Menu / lobby / results / profile buttons
+  el.nick.addEventListener('input', () => setNick(el.nick.value));
+  if (el.profNick) el.profNick.addEventListener('input', () => setNick(el.profNick.value));
+  if (el.btnProfile) el.btnProfile.addEventListener('click', () => showProfile(true));
+  if (el.btnProfClose) el.btnProfClose.addEventListener('click', () => showProfile(false));
+  if (el.profileModal) el.profileModal.addEventListener('click', e => { if (e.target === el.profileModal) showProfile(false); });
+  if (el.btnMute) el.btnMute.addEventListener('click', () => { setMuted(!muted); if (!muted) sfx.beep(true); });
+  if (el.langBtns) {
+    el.langBtns.addEventListener('click', e => {
+      const btn = e.target && e.target.closest ? e.target.closest('[data-lang]') : null;
+      if (btn && btn.dataset.lang) setLang(btn.dataset.lang);
+    });
+  }
+
   el.btnSolo.addEventListener('click', () => { getNick(); audio(); startRun({ multi: false }); });
   el.btnPublic.addEventListener('click', () => mpAction('JOIN_PUBLIC', { nickname: getNick() }));
   el.btnCreate.addEventListener('click', () => mpAction('CREATE_PRIVATE', { nickname: getNick() }));
   el.btnJoin.addEventListener('click', () => {
     const c = el.code.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
-    if (c.length !== 4) { el.menuMsg.textContent = 'ENTER A 4-CHARACTER CODE'; return; }
+    if (c.length !== 4) { el.menuMsg.textContent = t('enterCode'); return; }
     mpAction('JOIN_PRIVATE', { roomCode: c, nickname: getNick() });
   });
   el.code.addEventListener('input', () => { el.code.value = el.code.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); });
@@ -611,22 +702,23 @@
   el.btnLeaveLobby.addEventListener('click', () => { Net.send('LEAVE_ROOM'); toMenu(''); });
   el.btnCopy.addEventListener('click', () => {
     const code = Net.room && Net.room.roomCode; if (!code) return;
-    const done = () => { el.btnCopy.textContent = 'COPIED!'; setTimeout(() => el.btnCopy.textContent = 'COPY CODE', 1200); };
+    const done = () => { el.btnCopy.textContent = t('copied'); setTimeout(() => el.btnCopy.textContent = t('copyCode'), 1200); };
     if (navigator.clipboard) navigator.clipboard.writeText(code).then(done, done); else done();
   });
   el.retry.addEventListener('click', () => {
     audio();
     if (!S.multi) { startRun({ multi: false }); return; }
-    if (!Net.ws) { toMenu('OFFLINE'); return; }
+    if (!Net.ws) { toMenu(t('offline')); return; }
     S.awaiting = true; Net.send('PLAY_AGAIN', { roomCode: Net.room && Net.room.roomCode });
-    S.mode = 'lobby'; el.lobbyInfo.textContent = 'RETURNING TO LOBBY...';
+    S.mode = 'lobby'; el.lobbyInfo.textContent = t('returningLobby');
     showScreen('lobby');
   });
   el.leave.addEventListener('click', () => { if (S.multi) Net.send('LEAVE_ROOM'); toMenu(''); });
   el.retry.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') e.preventDefault(); });
 
   // init
+  applyI18n();
   toMenu('');
   requestAnimationFrame(frame);
-  window.__cs = { S, startRun, sort, mulberry32 }; // debug hook
+  window.__cs = { S, startRun, sort, Deck, I18N, setLang, setMuted, showProfile }; // debug hook
 })();

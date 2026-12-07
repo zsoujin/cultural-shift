@@ -6,16 +6,17 @@
 <meta name="theme-color" content="#0A0A0A">
 <title>Cultural Shift</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Manrope:wght@600;800&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Manrope:wght@600;800&subset=cyrillic,cyrillic-ext&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div id="frame"></div>
 <div id="app">
   <header id="hud">
-    <div class="stat"><small>SCORE</small><b id="score">0</b></div>
+    <div class="stat"><small id="lblScore" data-i18n="score">SCORE</small><b id="score">0</b></div>
     <div class="stat" id="timer"><b id="time">30.0</b></div>
-    <div class="stat" id="right"><small>BEST <span id="best">0</span></small><span id="combo">x1</span></div>
+    <div class="stat" id="right"><small><span id="lblBest" data-i18n="best">BEST</span> <span id="best">0</span></small><span id="combo">x1</span></div>
   </header>
   <div id="streakbar"><div id="streakfill"></div></div>
   <div id="pbrow">
@@ -30,38 +31,40 @@
     <div id="flash"></div>
   </main>
   <footer id="hint">
-    <span class="l">← TABOO<kbd>A</kbd></span>
-    <span class="r"><kbd>D</kbd>NORM →</span>
+    <span class="l" id="hintL">← TABOO<kbd>A</kbd></span>
+    <span class="r" id="hintR"><kbd>D</kbd>NORM →</span>
   </footer>
 
   <div id="overlay">
+    <button id="btnProfile" class="profile-btn" type="button">⚙ PROFILE</button>
+
     <!-- MENU -->
     <section id="s-menu" class="screen">
       <h1>Cultural<br><em>Shift</em></h1>
-      <label class="field"><span>NICKNAME</span><input id="nick" maxlength="12" autocomplete="off" spellcheck="false"></label>
-      <button id="btnSolo" class="btn primary">SOLO RUN</button>
+      <label class="field"><span data-i18n="nickname">NICKNAME</span><input id="nick" maxlength="12" autocomplete="off" spellcheck="false"></label>
+      <button id="btnSolo" class="btn primary" data-i18n="soloRun">SOLO RUN</button>
       <div class="row">
-        <button id="btnPublic" class="btn">PUBLIC MATCH</button>
-        <button id="btnCreate" class="btn">CREATE ROOM</button>
+        <button id="btnPublic" class="btn" data-i18n="publicMatch">PUBLIC MATCH</button>
+        <button id="btnCreate" class="btn" data-i18n="createRoom">CREATE ROOM</button>
       </div>
       <div class="row">
-        <input id="code" maxlength="4" placeholder="CODE" autocomplete="off" spellcheck="false">
-        <button id="btnJoin" class="btn">JOIN</button>
+        <input id="code" maxlength="4" placeholder="CODE" data-i18n-placeholder="codePlaceholder" autocomplete="off" spellcheck="false">
+        <button id="btnJoin" class="btn" data-i18n="join">JOIN</button>
       </div>
       <div id="menuMsg" class="msg"></div>
-      <p>Sort each gesture into <b style="color:#00E676">NORM</b> (right) or <b style="color:#FF1744">TABOO</b> (left) for the active culture. The rule changes mid-run.</p>
-      <div class="sub">← / A TABOO · → / D NORM · SPACE RETRY · SWIPE OR TAP SIDES</div>
+      <p id="menuBlurb">Sort each gesture into <b style="color:#00E676">NORM</b> (right) or <b style="color:#FF1744">TABOO</b> (left) for the active culture. The rule changes mid-run.</p>
+      <div class="sub" id="controlsHint">← / A TABOO · → / D NORM · SPACE RETRY · SWIPE OR TAP SIDES</div>
     </section>
 
     <!-- LOBBY -->
     <section id="s-lobby" class="screen">
       <div class="sub" id="lobbyKind">PRIVATE ROOM</div>
       <div id="roomcode">ROOM: ----</div>
-      <button id="btnCopy" class="btn">COPY CODE</button>
+      <button id="btnCopy" class="btn" data-i18n="copyCode">COPY CODE</button>
       <ul id="plist"></ul>
       <div id="lobbyInfo" class="sub"></div>
-      <button id="btnStart" class="btn primary">START MATCH</button>
-      <button id="btnLeaveLobby" class="btn ghost">LEAVE</button>
+      <button id="btnStart" class="btn primary" data-i18n="startMatch">START MATCH</button>
+      <button id="btnLeaveLobby" class="btn ghost" data-i18n="leave">LEAVE</button>
     </section>
 
     <!-- RESULTS (solo game over + multiplayer podium) -->
@@ -69,16 +72,39 @@
       <div id="result"></div>
       <ol id="podium"></ol>
       <div id="recapwrap">
-        <div class="sub">REVIEW YOUR MISTAKES</div>
+        <div class="sub" id="recapTitle" data-i18n="mistakeRecap">MISTAKE RECAP</div>
         <ul id="recap"></ul>
       </div>
-      <button id="retry" class="btn primary">RETRY</button>
-      <button id="leave" class="btn ghost">MENU</button>
+      <button id="retry" class="btn primary" data-i18n="retry">RETRY</button>
+      <button id="leave" class="btn ghost" data-i18n="menu">MENU</button>
     </section>
+  </div>
+
+  <!-- PROFILE SETTINGS MODAL -->
+  <div id="profileModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-head" data-i18n="profileTitle">PROFILE &amp; SETTINGS</div>
+      <label class="field"><span data-i18n="nickname">NICKNAME</span><input id="profNick" maxlength="12" autocomplete="off" spellcheck="false"></label>
+      <div class="field">
+        <span data-i18n="language">LANGUAGE</span>
+        <div id="langBtns" class="seg" role="group">
+          <button type="button" data-lang="en">EN</button>
+          <button type="button" data-lang="ru">РУС</button>
+          <button type="button" data-lang="kk">ҚАЗ</button>
+        </div>
+      </div>
+      <div class="field">
+        <span data-i18n="audio">AUDIO</span>
+        <button id="btnMute" class="btn full" type="button">SOUND: ON</button>
+      </div>
+      <button id="btnProfClose" class="btn primary full" type="button" data-i18n="close">DONE</button>
+    </div>
   </div>
 </div>
 <script src="data.js"></script>
 <script src="icons.js"></script>
+<script src="deck.js"></script>
+<script src="i18n.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

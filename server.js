@@ -18,6 +18,9 @@ const STATIC = {
   '/style.css': ['style.css', 'text/css; charset=utf-8'],
   '/game.js': ['game.js', 'text/javascript; charset=utf-8'],
   '/data.js': ['data.js', 'text/javascript; charset=utf-8'],
+  '/data.json': ['data.json', 'application/json; charset=utf-8'],
+  '/deck.js': ['deck.js', 'text/javascript; charset=utf-8'],
+  '/i18n.js': ['i18n.js', 'text/javascript; charset=utf-8'],
   '/icons.js': ['icons.js', 'text/javascript; charset=utf-8']
 };
 const server = http.createServer((req, res) => {
@@ -39,7 +42,7 @@ let nextId = 1;
 const send = (p, obj) => { if (p.ws.readyState === 1) p.ws.send(JSON.stringify(obj)); };
 const connectedOf = room => [...room.players.values()].filter(p => p.connected);
 const cleanName = n => {
-  n = String(n == null ? '' : n).replace(/[^\w \-]/g, '').trim().slice(0, 12);
+  n = String(n == null ? '' : n).replace(/[^\p{L}\p{N} _-]/gu, '').trim().slice(0, 12);
   return n || 'AGENT_' + crypto.randomInt(1000, 10000);
 };
 function genCode() {
