@@ -2,92 +2,92 @@
   "contexts": [
     {
       "id": "jp_dining",
-      "color": "#FF1744",
+      "color": "#FF3D00",
       "label": {
-        "en": "🇯🇵 JAPAN // DINING",
-        "ru": "🇯🇵 ЯПОНИЯ // ЗАСТОЛЬЕ",
-        "kk": "🇯🇵 ЖАПОНИЯ // ДАСТАРҚАН"
+        "en": "🇯🇵 JAPAN · DINING",
+        "ru": "🇯🇵 ЯПОНИЯ · ЗАСТОЛЬЕ",
+        "kk": "🇯🇵 ЖАПОНИЯ · ДАСТАРҚАН"
       }
     },
     {
       "id": "us_business",
       "color": "#2979FF",
       "label": {
-        "en": "🇺🇸 USA // BUSINESS",
-        "ru": "🇺🇸 США // БИЗНЕС",
-        "kk": "🇺🇸 АҚШ // БИЗНЕС"
+        "en": "🇺🇸 USA · BUSINESS",
+        "ru": "🇺🇸 США · БИЗНЕС",
+        "kk": "🇺🇸 АҚШ · БИЗНЕС"
       }
     },
     {
       "id": "in_social",
-      "color": "#FF9800",
+      "color": "#FFAB00",
       "label": {
-        "en": "🇮🇳 INDIA // IN GUESTS",
-        "ru": "🇮🇳 ИНДИЯ // В ГОСТЯХ",
-        "kk": "🇮🇳 ҮНДІСТАН // ҚОНАҚТА"
+        "en": "🇮🇳 INDIA · IN GUESTS",
+        "ru": "🇮🇳 ИНДИЯ · В ГОСТЯХ",
+        "kk": "🇮🇳 ҮНДІСТАН · ҚОНАҚТА"
       }
     },
     {
       "id": "cn_hospitality",
       "color": "#D50000",
       "label": {
-        "en": "🇨🇳 CHINA // HOSPITALITY",
-        "ru": "🇨🇳 КИТАЙ // В ГОСТЯХ",
-        "kk": "🇨🇳 ҚЫТАЙ // ҚОНАҚТА"
+        "en": "🇨🇳 CHINA · HOSPITALITY",
+        "ru": "🇨🇳 КИТАЙ · В ГОСТЯХ",
+        "kk": "🇨🇳 ҚЫТАЙ · ҚОНАҚТА"
       }
     },
     {
       "id": "me_social",
-      "color": "#00BFA5",
+      "color": "#00E5FF",
       "label": {
-        "en": "🇦🇪 MIDDLE EAST // IN GUESTS",
-        "ru": "🇦🇪 БЛИЖНИЙ ВОСТОК // В ГОСТЯХ",
-        "kk": "🇦🇪 ТАЯУ ШЫҒЫС // ҚОНАҚТА"
+        "en": "🇦🇪 MIDDLE EAST · IN GUESTS",
+        "ru": "🇦🇪 БЛИЖНИЙ ВОСТОК · В ГОСТЯХ",
+        "kk": "🇦🇪 ТАЯУ ШЫҒЫС · ҚОНАҚТА"
       }
     },
     {
       "id": "de_business",
       "color": "#FFD600",
       "label": {
-        "en": "🇩🇪 GERMANY // BUSINESS",
-        "ru": "🇩🇪 ГЕРМАНИЯ // БИЗНЕС",
-        "kk": "🇩🇪 ГЕРМАНИЯ // БИЗНЕС"
+        "en": "🇩🇪 GERMANY · BUSINESS",
+        "ru": "🇩🇪 ГЕРМАНИЯ · БИЗНЕС",
+        "kk": "🇩🇪 ГЕРМАНИЯ · БИЗНЕС"
       }
     },
     {
       "id": "it_dining",
       "color": "#00E676",
       "label": {
-        "en": "🇮🇹 ITALY // DINING",
-        "ru": "🇮🇹 ИТАЛИЯ // ЗАСТОЛЬЕ",
-        "kk": "🇮🇹 ИТАЛИЯ // ДАСТАРҚАН"
+        "en": "🇮🇹 ITALY · DINING",
+        "ru": "🇮🇹 ИТАЛИЯ · ЗАСТОЛЬЕ",
+        "kk": "🇮🇹 ИТАЛИЯ · ДАСТАРҚАН"
       }
     },
     {
       "id": "kr_hierarchy",
-      "color": "#651FFF",
+      "color": "#D500F9",
       "label": {
-        "en": "🇰🇷 KOREA // WITH ELDERS",
-        "ru": "🇰🇷 КОРЕЯ // СО СТАРШИМИ",
-        "kk": "🇰🇷 КОРЕЯ // ҮЛКЕНДЕРМЕН"
+        "en": "🇰🇷 KOREA · WITH ELDERS",
+        "ru": "🇰🇷 КОРЕЯ · СО СТАРШИМИ",
+        "kk": "🇰🇷 КОРЕЯ · ҮЛКЕНДЕРМЕН"
       }
     },
     {
       "id": "br_social",
-      "color": "#00B0FF",
+      "color": "#76FF03",
       "label": {
-        "en": "🇧🇷 BRAZIL // SOCIAL",
-        "ru": "🇧🇷 БРАЗИЛИЯ // В КОМПАНИИ",
-        "kk": "🇧🇷 БРАЗИЛИЯ // ДОСТАРМЕН"
+        "en": "🇧🇷 BRAZIL · SOCIAL",
+        "ru": "🇧🇷 БРАЗИЛИЯ · В КОМПАНИИ",
+        "kk": "🇧🇷 БРАЗИЛИЯ · ДОСТАРМЕН"
       }
     },
     {
       "id": "ca_hospitality",
-      "color": "#FF6D00",
+      "color": "#00BFA5",
       "label": {
-        "en": "🇰🇿 CENTRAL ASIA // HOSPITALITY",
-        "ru": "🇰🇿 ЦЕНТР. АЗИЯ // В ГОСТЯХ",
-        "kk": "🇰🇿 ОРТАЛЫҚ АЗИЯ // ҚОНАҚТА"
+        "en": "🇰🇿 CENTRAL ASIA · HOSPITALITY",
+        "ru": "🇰🇿 ЦЕНТР. АЗИЯ · В ГОСТЯХ",
+        "kk": "🇰🇿 ОРТАЛЫҚ АЗИЯ · ҚОНАҚТА"
       }
     }
   ],

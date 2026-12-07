@@ -33,7 +33,7 @@
     'btnGlobalLb', 'lbModal', 'globalList', 'btnLbClose', 'watermark', 'btnMenuAvatar', 'avatarGrid',
     'profBtnAv', 'profBtnLbl', 'tutTop', 'tutBot', 'hint', 'btnRerollMenu', 'btnRerollProf',
     'topControls', 'btnLang', 'langMenu', 'topLeftControls', 'btnHelp', 'btnSoundQuick',
-    'helpModal', 'btnHelpClose', 'btnCopyLink'].forEach(id => el[id] = $(id));
+    'helpModal', 'btnHelpClose', 'btnCopyLink', 'cardSlot', 'btnGameExit', 'btnGameSound'].forEach(id => el[id] = $(id));
   const screens = { menu: $('s-menu'), lobby: $('s-lobby'), results: $('s-results') };
   function showScreen(name) {
     el.overlay.classList.toggle('hidden', !name);
@@ -42,6 +42,9 @@
     const showTop = name === 'menu' || name === 'results';
     if (el.topControls) el.topControls.classList.toggle('hidden', !showTop);
     if (el.topLeftControls) el.topLeftControls.classList.toggle('hidden', !showTop);
+    const inGame = !name;
+    if (el.btnGameExit) el.btnGameExit.classList.toggle('hidden', !inGame);
+    if (el.btnGameSound) el.btnGameSound.classList.toggle('hidden', !inGame);
     if (!showTop) { setLangMenu(false); showHelp(false); }
   }
 
@@ -271,12 +274,12 @@
     applyTheme(S.ctx);
   }
   function applyTheme(ctx) {
-    if (!ctx) { el.banner.textContent = t('contextPrefix') + ' --'; return; }
+    if (!ctx) { el.banner.textContent = '--'; return; }
     const c = ctx.color || '#FFFFFF';
     const n = parseInt(c.slice(1), 16), lum = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
     const root = document.documentElement.style;
     root.setProperty('--accent', c); root.setProperty('--ink', lum > 0.55 ? '#000' : '#fff');
-    el.banner.textContent = t('contextPrefix') + ' ' + loc(ctx.label);
+    el.banner.textContent = loc(ctx.label);
   }
   function pickItem() {
     const id = S.cardIds[Math.min(S.cardsInCtx, S.cardIds.length - 1)];
@@ -289,7 +292,7 @@
     const wrap = document.createElement('div'); wrap.className = 'wrap';
     wrap.innerHTML = '<div class="card pop"><div class="bar"></div>' + ICON(item.icon) + '<div class="label"></div></div>';
     wrap.querySelector('.label').textContent = loc(item.title);
-    el.stage.appendChild(wrap);
+    (el.cardSlot || el.stage).appendChild(wrap);
     return { item, rule: RULES[S.ctx.id][item.id], ctxId: S.ctx.id, wrap, bar: wrap.querySelector('.bar'), x: 0 };
   }
   function spawn() {
@@ -687,14 +690,27 @@
   }
 
   function toMenu(msg) {
-    clearTimeout(finalizeTimer); clearCards();
+    clearTimeout(finalizeTimer); clearTimeout(toastTimer); clearTimeout(gridKickTimer); clearTimeout(syncTimer);
+    syncTimer = 0; clearCards();
     setTutorial(false);
     Net.close();
-    S.mode = 'menu'; S.multi = false; S.awaiting = false; Net.room = null;
+    drag = { active: false, id: null, sx: 0, x: 0, moved: false };
+    tint(0);
+    if (el.toast) el.toast.classList.remove('show');
+    if (el.hint) el.hint.classList.remove('locked');
+    S.mode = 'menu'; S.multi = false; S.awaiting = false; S.shifting = false; S.shiftLeft = 0;
+    S.lockLeft = 0; S.errStreak = 0; Net.room = null;
     el.pbrow.classList.remove('hidden'); el.lb.classList.add('hidden'); el.cd.classList.add('hidden');
     S.time = START_TIME; S.score = 0; S.streak = 0; S.mult = 1; hud(true);
     el.menuMsg.textContent = msg || '';
     showScreen('menu');
+  }
+
+  function exitRun() {
+    if (S.mode !== 'play' && S.mode !== 'countdown') return;
+    rememberSoloRun();
+    if (S.multi) Net.send('LEAVE_ROOM');
+    toMenu('');
   }
 
   function fallbackOfflineSolo() {
@@ -823,10 +839,11 @@
       el.btnMute.textContent = muted ? t('soundOff') : t('soundOn');
       el.btnMute.classList.toggle('muted', muted);
     }
-    if (el.btnSoundQuick) {
-      el.btnSoundQuick.textContent = muted ? '🔇' : '🔊';
-      el.btnSoundQuick.classList.toggle('muted', muted);
-    }
+    [el.btnSoundQuick, el.btnGameSound].forEach(btn => {
+      if (!btn) return;
+      btn.textContent = muted ? '🔇' : '🔊';
+      btn.classList.toggle('muted', muted);
+    });
   }
 
   function showHelp(open) {
@@ -886,6 +903,7 @@
     if (e.key === 'Escape' && helpOpen) { e.preventDefault(); showHelp(false); return; }
     if (e.key === 'Escape' && profileOpen) { e.preventDefault(); showProfile(false); return; }
     if (e.key === 'Escape' && lbOpen) { e.preventDefault(); showGlobalLb(false); return; }
+    if (e.key === 'Escape' && (S.mode === 'play' || S.mode === 'countdown')) { e.preventDefault(); exitRun(); return; }
     if (typing(e)) {
       if (e.key === 'Enter' && e.target === el.code) el.btnJoin.click();
       if (e.key === 'Enter' && e.target === el.profNick) showProfile(false);
@@ -980,6 +998,8 @@
   if (el.btnHelpClose) el.btnHelpClose.addEventListener('click', () => showHelp(false));
   if (el.helpModal) el.helpModal.addEventListener('click', e => { if (e.target === el.helpModal) showHelp(false); });
   if (el.btnSoundQuick) el.btnSoundQuick.addEventListener('click', () => { setMuted(!muted); if (!muted) sfx.beep(true); });
+  if (el.btnGameSound) el.btnGameSound.addEventListener('click', e => { e.stopPropagation(); setMuted(!muted); if (!muted) sfx.beep(true); });
+  if (el.btnGameExit) el.btnGameExit.addEventListener('click', e => { e.stopPropagation(); exitRun(); });
   if (el.btnProfile) el.btnProfile.addEventListener('click', () => { setLangMenu(false); showProfile(true); });
   if (el.btnMenuAvatar) el.btnMenuAvatar.addEventListener('click', () => showProfile(true));
   if (el.avatarGrid) {
@@ -1051,5 +1071,5 @@
     joinRoomByCode(inviteCode, getNick());
   }
   requestAnimationFrame(frame);
-  window.__cs = { S, startRun, sort, Deck, I18N, AVATARS, NICKNAMES, setLang, setMuted, setAvatar, rerollNick, showProfile, showHelp, showGlobalLb, onNickInput, commitNick, playerId }; // debug hook
+  window.__cs = { S, startRun, exitRun, sort, Deck, I18N, AVATARS, NICKNAMES, setLang, setMuted, setAvatar, rerollNick, showProfile, showHelp, showGlobalLb, onNickInput, commitNick, playerId }; // debug hook
 })();

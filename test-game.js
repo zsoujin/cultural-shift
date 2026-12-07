@@ -40,7 +40,7 @@ Date.now = () => fakeDate;
 
 require('./public/data.js'); require('./public/icons.js'); require('./public/avatars.js'); require('./public/nicknames.js'); require('./public/deck.js'); require('./public/i18n.js');
 require('./public/app.js');
-const { S, startRun, sort, Deck, I18N, AVATARS, NICKNAMES, setLang, setMuted, setAvatar, rerollNick, onNickInput, commitNick } = window.__cs;
+const { S, startRun, exitRun, sort, Deck, I18N, AVATARS, NICKNAMES, setLang, setMuted, setAvatar, rerollNick, onNickInput, commitNick } = window.__cs;
 const data = window.GAME_DATA;
 
 let failures = 0;
@@ -63,11 +63,13 @@ check(I18N.getLang() === 'ru' && lsMap.get('cs_lang') === 'ru', 'language switch
 check(els.get('btnLang').textContent === '🌐 РУС ▾' && els.get('profBtnLbl').textContent === 'ПРОФИЛЬ', 'split language dropdown and profile button update immediately');
 check(I18N.DICT.kk.nickname === 'ОЙЫНШЫ АТЫ' && I18N.DICT.kk.norm === 'НОРМА' && I18N.DICT.kk.taboo === 'ТЫЙЫМ', 'natural Kazakh UI copy applied');
 
-// Mute persistence & top-left quick sound sync
+// Mute persistence & top-left / in-game quick sound sync
 setMuted(true);
-check(lsMap.get('taboo_sound') === 'off' && els.get('btnMute').textContent === 'ЗВУК: ВЫКЛ' && els.get('btnSoundQuick').textContent === '🔇', 'sound mute persisted under taboo_sound and synced across Profile and top-left button');
+check(lsMap.get('taboo_sound') === 'off' && els.get('btnMute').textContent === 'ЗВУК: ВЫКЛ' && els.get('btnSoundQuick').textContent === '🔇' && els.get('btnGameSound').textContent === '🔇',
+  'sound mute persisted under taboo_sound and synced across Profile, Menu, and In-Game HUD');
 setMuted(false);
-check(lsMap.get('taboo_sound') === 'on' && els.get('btnSoundQuick').textContent === '🔊', 'unmute persisted under taboo_sound and updates icon');
+check(lsMap.get('taboo_sound') === 'on' && els.get('btnSoundQuick').textContent === '🔊' && els.get('btnGameSound').textContent === '🔊',
+  'unmute persisted under taboo_sound and updates all sound icons');
 
 // Cross-language multiplayer determinism: kk vs ru with same seed -> identical context IDs & item IDs
 setLang('kk');
@@ -204,6 +206,12 @@ for (let s = 1; s <= 10; s++) {
   if (S.score > maxSpamScore) maxSpamScore = S.score;
 }
 check(maxSpamScore <= 400, `blind single-button spam cannot farm points (max across 10 runs: ${maxSpamScore})`);
+
+// Mid-run exitRun aborts cleanly back to menu without submitting score
+startRun({ multi: false, seed: 31415 });
+check(S.mode === 'play', 'run started before exit test');
+exitRun();
+check(S.mode === 'menu' && S.score === 0 && S.lockLeft === 0 && S.shifting === false, 'exitRun aborts active run cleanly and returns to menu');
 
 // Avatar persistence & 12-avatar library checks
 check(AVATARS && AVATARS.COUNT === 12, '12 geometric SVG avatars defined');

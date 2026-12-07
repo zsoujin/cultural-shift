@@ -6,16 +6,16 @@ const fs = require('fs');
 const path = require('path');
 
 const CT = {
-  JP: { id: 'jp_dining',        label: '🇯🇵 JAPAN // DINING',            color: '#FF1744' },
-  US: { id: 'us_business',      label: '🇺🇸 USA // BUSINESS',            color: '#2979FF' },
-  IN: { id: 'in_social',        label: '🇮🇳 INDIA // IN GUESTS',         color: '#FF9800' },
-  CN: { id: 'cn_hospitality',   label: '🇨🇳 CHINA // HOSPITALITY',       color: '#D50000' },
-  ME: { id: 'me_social',        label: '🇦🇪 MIDDLE EAST // IN GUESTS',   color: '#00BFA5' },
-  DE: { id: 'de_business',      label: '🇩🇪 GERMANY // BUSINESS',        color: '#FFD600' },
-  IT: { id: 'it_dining',        label: '🇮🇹 ITALY // DINING',            color: '#00E676' },
-  KR: { id: 'kr_hierarchy',     label: '🇰🇷 KOREA // WITH ELDERS',       color: '#651FFF' },
-  BR: { id: 'br_social',        label: '🇧🇷 BRAZIL // SOCIAL',           color: '#00B0FF' },
-  CA: { id: 'ca_hospitality',   label: '🇰🇿 CENTRAL ASIA // HOSPITALITY', color: '#FF6D00' }
+  JP: { id: 'jp_dining',        label: '🇯🇵 JAPAN · DINING',            color: '#FF3D00' },
+  US: { id: 'us_business',      label: '🇺🇸 USA · BUSINESS',            color: '#2979FF' },
+  IN: { id: 'in_social',        label: '🇮🇳 INDIA · IN GUESTS',         color: '#FFAB00' },
+  CN: { id: 'cn_hospitality',   label: '🇨🇳 CHINA · HOSPITALITY',       color: '#D50000' },
+  ME: { id: 'me_social',        label: '🇦🇪 MIDDLE EAST · IN GUESTS',   color: '#00E5FF' },
+  DE: { id: 'de_business',      label: '🇩🇪 GERMANY · BUSINESS',        color: '#FFD600' },
+  IT: { id: 'it_dining',        label: '🇮🇹 ITALY · DINING',            color: '#00E676' },
+  KR: { id: 'kr_hierarchy',     label: '🇰🇷 KOREA · WITH ELDERS',       color: '#D500F9' },
+  BR: { id: 'br_social',        label: '🇧🇷 BRAZIL · SOCIAL',           color: '#76FF03' },
+  CA: { id: 'ca_hospitality',   label: '🇰🇿 CENTRAL ASIA · HOSPITALITY', color: '#00BFA5' }
 };
 const MAX_NOTE = 45;
 const items = [];

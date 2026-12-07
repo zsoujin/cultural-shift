@@ -22,6 +22,8 @@
 <body>
 <div id="frame"></div>
 <div id="app">
+  <button id="btnGameExit" class="hud-btn left hidden" type="button" aria-label="Exit to Menu">✕</button>
+  <button id="btnGameSound" class="hud-btn right hidden" type="button" aria-label="Toggle Sound">🔊</button>
   <header id="hud">
     <div class="stat"><small id="lblScore" data-i18n="score">SCORE</small><b id="score">0</b></div>
     <div class="stat" id="timer"><b id="time">30.0</b></div>
@@ -32,10 +34,13 @@
     <div id="pb"><span id="pblabel">PERSONAL BEST</span><span id="pbval"></span></div>
     <div id="pbtrack"><div id="pbfill"></div></div>
   </div>
-  <div id="bannerwrap"><div id="banner">CONTEXT: --</div></div>
   <main id="stage">
     <div id="watermark" aria-hidden="true"></div>
-    <div id="tutTop" class="tut-tip top hidden">1. CHECK ACTIVE CULTURE ↑</div>
+    <div class="focal-box">
+      <div id="tutTop" class="tut-tip top hidden">1. CHECK ACTIVE CULTURE ↑</div>
+      <div id="banner">--</div>
+      <div id="cardSlot"></div>
+    </div>
     <ol id="lb" class="hidden"></ol>
     <div id="cd" class="hidden"></div>
     <div id="toast"><span></span></div>
