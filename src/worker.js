@@ -82,6 +82,9 @@ function generateRoomCode(existing) {
   return 'R' + String(100 + randomInt(900));
 }
 
+const ROBOTS_TXT = 'User-agent: *\nAllow: /\nDisallow: /api/\n';
+const FAVICON_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#0A0A0A"/><rect x="2" y="2" width="60" height="60" fill="none" stroke="#FFFFFF" stroke-opacity=".2" stroke-width="2"/><rect x="10" y="12" width="44" height="11" fill="#FF1744"/><rect x="26" y="23" width="12" height="29" fill="#FFFFFF"/></svg>';
+
 // ==================== WORKER ENTRYPOINT ====================
 export default {
   async fetch(request, env) {
@@ -91,6 +94,20 @@ export default {
     // Health check
     if (pathname === '/healthz') {
       return new Response('ok', { status: 200, headers: { 'Content-Type': 'text/plain' } });
+    }
+
+    // Static crawler & favicon routes (cached at edge)
+    if (pathname === '/robots.txt') {
+      return new Response(ROBOTS_TXT, {
+        status: 200,
+        headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=86400' }
+      });
+    }
+    if (pathname === '/favicon.svg' || pathname === '/favicon.ico') {
+      return new Response(FAVICON_SVG, {
+        status: 200,
+        headers: { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'public, max-age=604800' }
+      });
     }
 
     // ---- D1 Global Leaderboard REST API ----

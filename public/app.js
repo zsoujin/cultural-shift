@@ -15,7 +15,7 @@
   const SCORE_PENALTY = 150, MP_DURATION = 45000, SOLO_CD_STEP_MS = 650;
   const SHIFT_EVERY_S = 10, SHIFT_EVERY_CARDS = 12, SHIFT_DUR = 0.8, SHIFT_SLOW = 0.3;
   const CARD_TIME = { 1: 3.0, 2: 2.5, 4: 2.0, 8: 1.5 };
-  const BEST_KEY = 'taboo.best', LEGACY_BEST_KEY = 'culturalShift.best', PLAYER_ID_KEY = 'cs_player_id', AVATAR_KEY = 'taboo_avatar_id';
+  const BEST_KEY = 'taboo.best', LEGACY_BEST_KEY = 'culturalShift.best', PLAYER_ID_KEY = 'cs_player_id', AVATAR_KEY = 'taboo_avatar', LEGACY_AVATAR_KEY = 'taboo_avatar_id';
   const NICK_KEY = I18N.KEYS.nick, LEGACY_NICK_KEYS = ['cs_nickname', 'culturalShift.nick'];
   const SOUND_KEY = I18N.KEYS.sound, LEGACY_MUTED_KEY = I18N.KEYS.muted;
 
@@ -60,9 +60,12 @@
   let avatarId = 0;
   try {
     const savedAv = localStorage.getItem(AVATAR_KEY);
-    avatarId = savedAv !== null ? AVATARS.normalize(savedAv) : AVATARS.randomId();
+    const legacyAv = savedAv === null ? localStorage.getItem(LEGACY_AVATAR_KEY) : null;
+    if (savedAv !== null) avatarId = AVATARS.normalize(savedAv);
+    else if (legacyAv !== null) avatarId = AVATARS.normalize(legacyAv);
+    else avatarId = Math.floor(Math.random() * (AVATARS ? AVATARS.COUNT : 12));
     localStorage.setItem(AVATAR_KEY, String(avatarId));
-  } catch (e) { avatarId = AVATARS ? AVATARS.randomId() : 0; }
+  } catch (e) { avatarId = Math.floor(Math.random() * 12); }
 
   function renderAvatarUI() {
     if (!AVATARS) return;
@@ -78,6 +81,13 @@
     avatarId = AVATARS ? AVATARS.normalize(id) : 0;
     try { localStorage.setItem(AVATAR_KEY, String(avatarId)); } catch (e) {}
     renderAvatarUI();
+  }
+  function randomOtherAvatar() {
+    const count = AVATARS ? AVATARS.COUNT : 12;
+    let next = Math.floor(Math.random() * count);
+    if (next === avatarId) next = (next + 1 + Math.floor(Math.random() * (count - 1))) % count;
+    setAvatar(next);
+    return next;
   }
   function buildAvatarGrid() {
     if (!AVATARS || !el.avatarGrid) return;
@@ -138,6 +148,7 @@
     if (el.nick) el.nick.value = fresh;
     if (el.profNick) el.profNick.value = fresh;
     try { localStorage.setItem(NICK_KEY, fresh); } catch (e) {}
+    randomOtherAvatar();
     return fresh;
   }
   const getNick = () => {

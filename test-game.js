@@ -53,9 +53,11 @@ check(document.documentElement.lang === 'kk', 'document.documentElement.lang upd
 check(lsMap.has('taboo_nickname') && /^[A-Z]+_\d{2}$/.test(lsMap.get('taboo_nickname')), 'curated random nickname persisted under taboo_nickname');
 check(NICKNAMES.LIST.length >= 40 && NICKNAMES.LIST.every(n => n.length <= 9), '40+ curated nicknames all fit within 12-char limit with _NN suffix');
 const beforeReroll = els.get('nick').value;
+const beforeAv = lsMap.get('taboo_avatar');
 const afterReroll = rerollNick();
-check(afterReroll !== beforeReroll && els.get('nick').value === afterReroll && els.get('profNick').value === afterReroll && lsMap.get('taboo_nickname') === afterReroll,
-  'rerollNick generates a fresh handle, syncs both inputs, and saves to taboo_nickname');
+const afterAv = lsMap.get('taboo_avatar');
+check(afterReroll !== beforeReroll && els.get('nick').value === afterReroll && els.get('profNick').value === afterReroll && lsMap.get('taboo_nickname') === afterReroll && afterAv !== beforeAv,
+  'rerollNick generates a fresh handle and a different avatar, syncs both inputs, and saves to localStorage');
 
 // Switch to ru and verify instant persistence & UI update
 setLang('ru');
@@ -235,9 +237,9 @@ check(S.mode === 'menu' && S.score === 0 && S.lockLeft === 0 && S.shifting === f
 
 // Avatar persistence & 12-avatar library checks
 check(AVATARS && AVATARS.COUNT === 12, '12 geometric SVG avatars defined');
-check(lsMap.has('taboo_avatar_id'), 'default avatarId persisted under taboo_avatar_id');
+check(lsMap.has('taboo_avatar'), 'default avatarId persisted under taboo_avatar');
 setAvatar(7);
-check(lsMap.get('taboo_avatar_id') === '7', 'setAvatar updates taboo_avatar_id');
+check(lsMap.get('taboo_avatar') === '7', 'setAvatar updates taboo_avatar');
 
 console.log(failures ? failures + ' FAILED' : 'GAME SMOKE TEST PASSED');
 process.exit(failures ? 1 : 0);

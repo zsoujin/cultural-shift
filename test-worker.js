@@ -124,9 +124,17 @@ function makeMockDB() {
     }
   };
 
-  // 1. Static asset fallback
+  // 1. Static asset fallback + robots.txt + favicon.svg / favicon.ico
   const rIndex = await worker.fetch(new Request('https://taboo.soujin.me/'), env);
   check(rIndex.status === 200 && (await rIndex.text()).includes('OK'), 'static assets fallback works');
+  const rRobots = await worker.fetch(new Request('https://taboo.soujin.me/robots.txt'), env);
+  const robotsBody = await rRobots.text();
+  check(rRobots.status === 200 && robotsBody.includes('Disallow: /api/') && rRobots.headers.get('Cache-Control') === 'public, max-age=86400',
+    'GET /robots.txt returns 200 with Disallow: /api/ and 1-day Cache-Control');
+  const rFavIco = await worker.fetch(new Request('https://taboo.soujin.me/favicon.ico'), env);
+  const rFavSvg = await worker.fetch(new Request('https://taboo.soujin.me/favicon.svg'), env);
+  check(rFavIco.status === 200 && rFavSvg.status === 200 && (await rFavIco.text()).includes('<svg') && rFavIco.headers.get('Cache-Control') === 'public, max-age=604800',
+    'GET /favicon.ico and /favicon.svg return 200 SVG with 7-day Cache-Control');
 
   // 2. D1 Score validation, profanity filter, rate limiting & Leaderboard GET
   const bad1 = await worker.fetch(new Request('https://taboo.soujin.me/api/score', {
